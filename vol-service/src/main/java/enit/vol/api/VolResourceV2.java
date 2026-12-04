@@ -1,0 +1,118 @@
+package enit.vol.api;
+
+import java.net.URI;
+import java.util.List;
+import java.util.UUID;
+
+import javax.inject.Inject;
+import javax.ws.rs.Consumes;
+import javax.ws.rs.DELETE;
+import javax.ws.rs.GET;
+import javax.ws.rs.POST;
+import javax.ws.rs.PUT;
+import javax.ws.rs.Path;
+import javax.ws.rs.PathParam;
+import javax.ws.rs.Produces;
+import javax.ws.rs.core.MediaType;
+import javax.ws.rs.core.Response;
+
+import enit.vol.domain.Vol;
+import enit.vol.exceptions.EntityAlreadyExistsException;
+import enit.vol.exceptions.EntityNotFoundException;
+import enit.vol.exceptions.InvalidOperationException;
+import enit.vol.service.VolService;
+
+/**
+ * Version 2 de l'API des vols (meme principe que PersonResourceV2 du tuto) :
+ * on utilise le meme VolService que la version 1, mais chaque methode retourne
+ * une Response avec un code HTTP explicite au lieu de laisser les ExceptionMapper agir.
+ *
+ *   POST    /api/v2/vols             -> 201 CREATED + en-tete Location
+ *   GET     /api/v2/vols/{id}        -> 200 OK ou 404 NOT FOUND
+ *   PUT     /api/v2/vols             -> 200 OK, 404 ou 400
+ *   DELETE  /api/v2/vols/{id}        -> 204 NO CONTENT
+ *   POST    /api/v2/vols/{id}/reserver | liberer -> 200 OK, 404 ou 400
+ */
+@Path("/api/v2/vols")
+@Produces(MediaType.APPLICATION_JSON)
+@Consumes(MediaType.APPLICATION_JSON)
+public class VolResourceV2 {
+
+    @Inject
+    VolService service;
+
+    @GET
+    public List<Vol> findAll() {
+        return service.findAll();
+    }
+
+    @GET
+    @Path("/{id}")
+    public Response findById(@PathParam("id") UUID id) {
+        try {
+            Vol vol = service.findById(id);
+            return Response.ok(vol).build();
+        } catch (EntityNotFoundException e) {
+            return erreur(Response.Status.NOT_FOUND, e);
+        }
+    }
+
+    @POST
+    public Response create(Vol vol) {
+        try {
+            Vol created = service.create(vol);
+            return Response.created(URI.create("/api/v2/vols/" + created.getId()))
+                    .entity(created).build();
+        } catch (EntityAlreadyExistsException | InvalidOperationException e) {
+            return erreur(Response.Status.BAD_REQUEST, e);
+        }
+    }
+
+    @PUT
+    public Response update(Vol vol) {
+        try {
+            Vol updated = service.update(vol);
+            return Response.status(Response.Status.OK).entity(updated).build();
+        } catch (EntityNotFoundException e) {
+            return erreur(Response.Status.NOT_FOUND, e);
+        } catch (EntityAlreadyExistsException | InvalidOperationException e) {
+            return erreur(Response.Status.BAD_REQUEST, e);
+        }
+    }
+
+    @DELETE
+    @Path("/{id}")
+    public Response delete(@PathParam("id") UUID id) {
+        service.remove(id);
+        return Response.noContent().build();
+    }
+
+    @POST
+    @Path("/{id}/reserver")
+    public Response reserver(@PathParam("id") UUID id) {
+        try {
+            return Response.ok(service.reserver(id)).build();
+        } catch (EntityNotFoundException e) {
+            return erreur(Response.Status.NOT_FOUND, e);
+        } catch (EntityAlreadyExistsException | InvalidOperationException e) {
+            return erreur(Response.Status.BAD_REQUEST, e);
+        }
+    }
+
+    @POST
+    @Path("/{id}/liberer")
+    public Response liberer(@PathParam("id") UUID id) {
+        try {
+            return Response.ok(service.liberer(id)).build();
+        } catch (EntityNotFoundException e) {
+            return erreur(Response.Status.NOT_FOUND, e);
+        } catch (EntityAlreadyExistsException | InvalidOperationException e) {
+            return erreur(Response.Status.BAD_REQUEST, e);
+        }
+    }
+
+    /** Reponse d'erreur : code HTTP + message en texte brut. */
+    private Response erreur(Response.Status status, Exception e) {
+        return Response.status(status).entity(e.getMessage()).type(MediaType.TEXT_PLAIN).build();
+    }
+}
