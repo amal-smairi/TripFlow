@@ -15,7 +15,7 @@ Dans le dossier d'un service :
 
 ## Versions de l'API du vol-service
 
-Comme dans le tuto du prof (`PersonResourceV1` / `PersonResourceV2`), le `vol-service` expose deux
+Le `vol-service` expose deux
 ressources qui partagent le meme `VolService`, le meme repository et la meme table `Vols` :
 
 | Version | Classe | Base URL | Particularite |
