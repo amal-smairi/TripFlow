@@ -40,12 +40,12 @@ public class ChambreResource {
     }
 
     @POST
-    public Chambre create(Chambre x) throws EntityAlreadyExistsException {
+    public Chambre create(Chambre x) throws EntityAlreadyExistsException, InvalidOperationException {
         return service.create(x);
     }
 
     @PUT
-    public Chambre update(Chambre x) throws EntityNotFoundException {
+    public Chambre update(Chambre x) throws EntityNotFoundException, InvalidOperationException {
         return service.update(x);
     }
 
@@ -64,7 +64,8 @@ public class ChambreResource {
 
     @POST
     @Path("/{id}/liberer")
-    public Chambre liberer(@PathParam("id") UUID id) throws EntityNotFoundException {
+    public Chambre liberer(@PathParam("id") UUID id)
+            throws EntityNotFoundException, InvalidOperationException {
         return service.liberer(id);
     }
 
