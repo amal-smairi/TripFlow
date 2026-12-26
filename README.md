@@ -1,53 +1,52 @@
-# Microservices SOA : paiement, hotel, vol
+# TripFlow : réservation de tours
 
-Meme structure que le tuto `02-crud-hibernate-rest` (Quarkus 2.2, RESTEasy, Hibernate, OpenAPI),
-avec une base H2 en memoire au lieu de PostgreSQL.
+Quatre microservices Quarkus. `tour-service` réserve un tour complet (vol + hôtel + paiement) et annule tout si une étape échoue.
 
-Dans le dossier d'un service :
+| Service | Port | Rôle | Swagger | OpenAPI |
+|---|---|---|---|---|
+| `paiement-service` | 8081 | comptes, débit, crédit | http://localhost:8081/q/swagger-ui | [paiement-service.yaml](docs/openapi/paiement-service.yaml) |
+| `hotel-service` | 8082 | chambres (V1 et V2) | http://localhost:8082/q/swagger-ui | [hotel-service.yaml](docs/openapi/hotel-service.yaml) |
+| `vol-service` | 8083 | vols (V1 et V2) | http://localhost:8083/q/swagger-ui | [vol-service.yaml](docs/openapi/vol-service.yaml) |
+| `tour-service` | 8084 | orchestration de la réservation | http://localhost:8084/q/swagger-ui | [tour-service.yaml](docs/openapi/tour-service.yaml) |
 
-    ./mvnw clean compile quarkus:dev      (Windows : mvnw.cmd ...)
+## Documentation
 
-| Service | Port | Swagger |
+1. [APIs des microservices](docs/1-apis.md)
+2. [Bonnes pratiques, patterns et codes HTTP](docs/2-bonnes-pratiques.md)
+3. [Réservation de tour : saga, pannes et cohérence](docs/3-reservation-tour.md)
+
+## Lancer le projet
+
+Prérequis : un **JDK 11** (version cible des `pom.xml`) et Git. Maven est téléchargé par le wrapper `mvnw`, et les bases H2 n'exigent aucune installation.
+
+1. Récupérer le projet :
+
+```
+git clone https://github.com/amal-smairi/TripFlow.git
+cd TripFlow
+```
+
+2. Démarrer les quatre services : `demarrer.cmd` sous Windows, `./demarrer.sh` sous Linux ou macOS. Pour un seul service, dans son dossier : `mvnw.cmd clean compile quarkus:dev -Ddebug=false`.
+3. Attendre le message `Listening on` de chaque service, puis ouvrir http://localhost:8084/q/swagger-ui.
+
+Les données de vol, d'hôtel et de paiement sont en mémoire et repartent de zéro à chaque démarrage. Seul le journal de `tour-service` est conservé, dans le dossier `tripflow` de l'utilisateur.
+
+## Vérifier le fonctionnement
+
+Avec les quatre services démarrés, à la racine du projet :
+
+```
+java scripts/Demo.java
+```
+
+| Scénario | Code attendu | Résultat attendu |
 |---|---|---|
-| paiement-service | 8081 | http://localhost:8081/q/swagger-ui |
-| hotel-service | 8082 | http://localhost:8082/q/swagger-ui |
-| vol-service | 8083 | http://localhost:8083/q/swagger-ui |
+| Réservation réussie | 201 | une place, une chambre et 300 en moins |
+| Même demande renvoyée | 200 | rien ne change |
+| Solde insuffisant | 409 | vol et hôtel libérés |
+| Plus de chambre | 409 | vol libéré, compte intact |
+| Annulation par le client | 200 | stocks et solde rendus |
 
-## Versions de l'API du vol-service
+Pour la panne, arrêter `paiement-service`, puis lancer `java scripts/Demo.java panne`. Le résultat attendu est 503, avec le vol et l'hôtel libérés.
 
-Le `vol-service` expose deux
-ressources qui partagent le meme `VolService`, le meme repository et la meme table `Vols` :
-
-| Version | Classe | Base URL | Particularite |
-|---|---|---|---|
-| V1 | `VolResource` | `/api/vols` | retourne directement l'objet, erreurs gerees par les `ExceptionMapper` |
-| V2 | `VolResourceV2` | `/api/v2/vols` | retourne des `Response` avec codes explicites : `201 Created` (+ en-tete `Location`) a la creation, `404`/`400` geres dans la methode, `204` a la suppression |
-
-Endpoints V2 : `GET /api/v2/vols`, `GET /api/v2/vols/{id}`, `POST /api/v2/vols`, `PUT /api/v2/vols`,
-`DELETE /api/v2/vols/{id}`, `POST /api/v2/vols/{id}/reserver`, `POST /api/v2/vols/{id}/liberer`.
-
-
-## Versions de l'API du hotel-service
-
-Le `hotel-service` expose deux
-ressources qui partagent le meme `ChambreService`, le meme repository et la meme table `Chambres` :
-
-| Version | Classe | Base URL | Particularite |
-|---|---|---|---|
-| V1 | `ChambreResource` | `/api/chambres` | retourne directement l'objet, erreurs gerees par les `ExceptionMapper` |
-| V2 | `ChambreResourceV2` | `/api/v2/chambres` | retourne des `Response` avec codes explicites : `201 Created` (+ en-tete `Location`) a la creation, `404`/`400` geres dans la methode, `204` a la suppression |
-
-Le `ChambreService` valide les chambres a la creation et a la modification (V1 et V2) :
-type obligatoire, `capacite` > 0, `nombreDispo` >= 0 ; sinon `400 Bad Request`.
-
-Endpoints V2 :
-
-| Methode | URL | Codes |
-|---|---|---|
-| GET | `/api/v2/chambres` | `200` + liste |
-| GET | `/api/v2/chambres/{id}` | `200`, `404` |
-| POST | `/api/v2/chambres` | `201` + `Location: /api/v2/chambres/{id}`, `400` |
-| PUT | `/api/v2/chambres` | `200`, `404`, `400` |
-| DELETE | `/api/v2/chambres/{id}` | `204` |
-| POST | `/api/v2/chambres/{id}/reserver` | `200`, `404`, `400` (plus de chambre disponible) |
-| POST | `/api/v2/chambres/{id}/liberer` | `200`, `404`, `400` |
+Chaque exécution écrit son résultat dans `docs/preuves/`. Les tests automatisés se lancent dans un dossier de service avec `mvnw.cmd test`.

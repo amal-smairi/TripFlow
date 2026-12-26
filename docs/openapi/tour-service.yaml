@@ -1,0 +1,193 @@
+openapi: 3.0.3
+info:
+  title: tour-service
+  version: 1.0.0
+  description: 'Réservation de tour : orchestre vol, hôtel et paiement (saga avec compensation).'
+servers:
+- url: http://localhost:8084
+paths:
+  /api/v1/tours:
+    get:
+      tags:
+      - Tours
+      summary: Lister les réservations
+      operationId: lister
+      responses:
+        '200':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                type: array
+                items: &id001
+                  $ref: '#/components/schemas/ReservationTour'
+    post:
+      tags:
+      - Tours
+      summary: Réserver un tour
+      operationId: reserver
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: false
+        description: 1 à 100 caractères
+        schema:
+          type: string
+          maxLength: 100
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DemandeReservation'
+      responses:
+        '201':
+          description: Réservation confirmée
+          content:
+            application/json:
+              schema: *id001
+          headers:
+            Location:
+              description: Adresse de la ressource créée
+              schema:
+                type: string
+        '200':
+          description: Demande déjà traitée (même Idempotency-Key)
+          content:
+            application/json:
+              schema: *id001
+        '202':
+          description: Même demande encore en cours de traitement
+          content:
+            application/json:
+              schema: *id001
+        '400':
+          description: Demande invalide ou opération refusée
+          content: &id003
+            text/plain: &id002
+              schema:
+                type: string
+        '409':
+          description: Refus d’un service (plus de place, solde insuffisant, id inconnu) ou clé déjà utilisée
+            pour une autre demande
+          content:
+            application/json:
+              schema: *id001
+            text/plain: *id002
+        '503':
+          description: Un service est injoignable
+          content:
+            application/json:
+              schema: *id001
+        '504':
+          description: 'Un service n’a pas répondu : résultat à vérifier'
+          content:
+            application/json:
+              schema: *id001
+  /api/v1/tours/{id}:
+    get:
+      tags:
+      - Tours
+      summary: Suivre une réservation
+      operationId: lire
+      parameters:
+      - &id004
+        name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Succès
+          content:
+            application/json:
+              schema: *id001
+        '404':
+          description: Ressource introuvable
+          content: *id003
+  /api/v1/tours/{id}/annuler:
+    post:
+      tags:
+      - Tours
+      summary: Annuler une réservation confirmée
+      operationId: annuler
+      parameters:
+      - *id004
+      responses:
+        '200':
+          description: Annulée
+          content:
+            application/json:
+              schema: *id001
+        '202':
+          description: Annulation acceptée, pas encore terminée
+          content:
+            application/json:
+              schema: *id001
+        '404':
+          description: Ressource introuvable
+          content: *id003
+        '409':
+          description: Annulation impossible dans l’état actuel
+          content: *id003
+components:
+  schemas:
+    DemandeReservation:
+      type: object
+      required:
+      - volId
+      - chambreId
+      - compteId
+      - montant
+      properties:
+        volId: &id005
+          type: string
+          format: uuid
+        chambreId: *id005
+        compteId: *id005
+        montant: &id006
+          type: number
+          example: 300
+    ReservationTour:
+      type: object
+      properties:
+        id: *id005
+        cleIdempotence:
+          type: string
+        volId: *id005
+        chambreId: *id005
+        compteId: *id005
+        montant: *id006
+        statut:
+          type: string
+          enum:
+          - EN_COURS
+          - CONFIRMEE
+          - EN_COMPENSATION
+          - ANNULEE
+          - A_VERIFIER
+        etatVol: &id007
+          type: string
+          enum:
+          - NON_FAITE
+          - EN_COURS
+          - FAITE
+          - REFUSEE
+          - ANNULATION_EN_COURS
+          - ANNULEE
+          - INCERTAINE
+        etatHotel: *id007
+        etatPaiement: *id007
+        causeEchec:
+          type: string
+          enum:
+          - REFUS_METIER
+          - SERVICE_INDISPONIBLE
+          - RESULTAT_INCERTAIN
+        motif:
+          type: string
+        creeLe:
+          type: string
+          format: date-time
