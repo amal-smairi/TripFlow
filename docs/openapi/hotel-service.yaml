@@ -1,0 +1,288 @@
+openapi: 3.0.3
+info:
+  title: hotel-service
+  version: 1.0.0
+  description: Chambres d’hôtel. V1 et V2 partagent la même logique et la même table.
+servers:
+- url: http://localhost:8082
+paths:
+  /api/chambres:
+    get:
+      tags:
+      - Chambres V1
+      summary: Lister les chambres
+      operationId: listerv1
+      responses:
+        '200':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                type: array
+                items: &id001
+                  $ref: '#/components/schemas/Chambre'
+    post:
+      tags:
+      - Chambres V1
+      summary: Créer (sans id, généré par le serveur)
+      operationId: creerv1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: *id001
+      responses:
+        '200':
+          description: Succès
+          content:
+            application/json:
+              schema: *id001
+        '400':
+          description: Demande invalide ou opération refusée
+          content: &id002
+            text/plain:
+              schema:
+                type: string
+    put:
+      tags:
+      - Chambres V1
+      summary: Modifier (id dans le corps)
+      operationId: modifierv1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: *id001
+      responses:
+        '200':
+          description: Succès
+          content:
+            application/json:
+              schema: *id001
+        '400':
+          description: Demande invalide ou opération refusée
+          content: *id002
+        '404':
+          description: Ressource introuvable
+          content: *id002
+  /api/chambres/{id}:
+    get:
+      tags:
+      - Chambres V1
+      summary: Lire
+      operationId: lirev1
+      parameters:
+      - &id003
+        name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Succès
+          content:
+            application/json:
+              schema: *id001
+        '404':
+          description: Ressource introuvable
+          content: *id002
+    delete:
+      tags:
+      - Chambres V1
+      summary: Supprimer
+      operationId: supprimerv1
+      parameters:
+      - *id003
+      responses:
+        '204':
+          description: Supprimé (aussi si la ressource n’existait pas)
+  /api/chambres/{id}/reserver:
+    post:
+      tags:
+      - Chambres V1
+      summary: 'Réserver : nombreDispo - 1'
+      operationId: reserverv1
+      parameters:
+      - *id003
+      responses:
+        '200':
+          description: Succès
+          content:
+            application/json:
+              schema: *id001
+        '400':
+          description: Plus de disponibilité
+          content: *id002
+        '404':
+          description: Ressource introuvable
+          content: *id002
+  /api/chambres/{id}/liberer:
+    post:
+      tags:
+      - Chambres V1
+      summary: 'Libérer : nombreDispo + 1 (compensation)'
+      operationId: libererv1
+      parameters:
+      - *id003
+      responses:
+        '200':
+          description: Succès
+          content:
+            application/json:
+              schema: *id001
+        '400':
+          description: Demande invalide ou opération refusée
+          content: *id002
+        '404':
+          description: Ressource introuvable
+          content: *id002
+  /api/v2/chambres:
+    get:
+      tags:
+      - Chambres V2
+      summary: Lister les chambres
+      operationId: listerv2
+      responses:
+        '200':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                type: array
+                items: &id004
+                  $ref: '#/components/schemas/Chambre'
+    post:
+      tags:
+      - Chambres V2
+      summary: Créer (sans id, généré par le serveur)
+      operationId: creerv2
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: *id004
+      responses:
+        '201':
+          description: Créé
+          content:
+            application/json:
+              schema: *id004
+          headers:
+            Location:
+              description: Adresse de la ressource créée
+              schema:
+                type: string
+        '400':
+          description: Demande invalide ou opération refusée
+          content: *id002
+    put:
+      tags:
+      - Chambres V2
+      summary: Modifier (id dans le corps)
+      operationId: modifierv2
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: *id004
+      responses:
+        '200':
+          description: Succès
+          content:
+            application/json:
+              schema: *id004
+        '400':
+          description: Demande invalide ou opération refusée
+          content: *id002
+        '404':
+          description: Ressource introuvable
+          content: *id002
+  /api/v2/chambres/{id}:
+    get:
+      tags:
+      - Chambres V2
+      summary: Lire
+      operationId: lirev2
+      parameters:
+      - *id003
+      responses:
+        '200':
+          description: Succès
+          content:
+            application/json:
+              schema: *id004
+        '404':
+          description: Ressource introuvable
+          content: *id002
+    delete:
+      tags:
+      - Chambres V2
+      summary: Supprimer
+      operationId: supprimerv2
+      parameters:
+      - *id003
+      responses:
+        '204':
+          description: Supprimé (aussi si la ressource n’existait pas)
+  /api/v2/chambres/{id}/reserver:
+    post:
+      tags:
+      - Chambres V2
+      summary: 'Réserver : nombreDispo - 1'
+      operationId: reserverv2
+      parameters:
+      - *id003
+      responses:
+        '200':
+          description: Succès
+          content:
+            application/json:
+              schema: *id004
+        '400':
+          description: Plus de disponibilité
+          content: *id002
+        '404':
+          description: Ressource introuvable
+          content: *id002
+  /api/v2/chambres/{id}/liberer:
+    post:
+      tags:
+      - Chambres V2
+      summary: 'Libérer : nombreDispo + 1 (compensation)'
+      operationId: libererv2
+      parameters:
+      - *id003
+      responses:
+        '200':
+          description: Succès
+          content:
+            application/json:
+              schema: *id004
+        '400':
+          description: Demande invalide ou opération refusée
+          content: *id002
+        '404':
+          description: Ressource introuvable
+          content: *id002
+components:
+  schemas:
+    Chambre:
+      type: object
+      required:
+      - type
+      - capacite
+      properties:
+        id:
+          type: string
+          format: uuid
+        type:
+          type: string
+          example: double
+        capacite:
+          type: integer
+          minimum: 1
+        nombreDispo:
+          type: integer
+          minimum: 0

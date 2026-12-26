@@ -1,0 +1,185 @@
+openapi: 3.0.3
+info:
+  title: paiement-service
+  version: 1.0.0
+  description: 'Comptes bancaires : débit et crédit.'
+servers:
+- url: http://localhost:8081
+paths:
+  /api/comptes:
+    get:
+      tags:
+      - Comptes
+      summary: Lister les comptes
+      operationId: lister
+      responses:
+        '200':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                type: array
+                items: &id001
+                  $ref: '#/components/schemas/Compte'
+    post:
+      tags:
+      - Comptes
+      summary: Créer (sans id)
+      operationId: creer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: *id001
+      responses:
+        '200':
+          description: Succès
+          content:
+            application/json:
+              schema: *id001
+        '400':
+          description: Demande invalide ou opération refusée
+          content: &id002
+            text/plain:
+              schema:
+                type: string
+    put:
+      tags:
+      - Comptes
+      summary: Modifier (id dans le corps)
+      operationId: modifier
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: *id001
+      responses:
+        '200':
+          description: Succès
+          content:
+            application/json:
+              schema: *id001
+        '400':
+          description: Demande invalide ou opération refusée
+          content: *id002
+        '404':
+          description: Ressource introuvable
+          content: *id002
+  /api/comptes/{id}:
+    get:
+      tags:
+      - Comptes
+      summary: Lire
+      operationId: lire
+      parameters:
+      - &id003
+        name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Succès
+          content:
+            application/json:
+              schema: *id001
+        '404':
+          description: Ressource introuvable
+          content: *id002
+    delete:
+      tags:
+      - Comptes
+      summary: Supprimer
+      operationId: supprimer
+      parameters:
+      - *id003
+      responses:
+        '204':
+          description: Supprimé (aussi si la ressource n’existait pas)
+  /api/comptes/numero/{numero}:
+    get:
+      tags:
+      - Comptes
+      summary: Lire par numéro
+      operationId: lireParNumero
+      parameters:
+      - name: numero
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Succès
+          content:
+            application/json:
+              schema: *id001
+        '404':
+          description: Ressource introuvable
+          content: *id002
+  /api/comptes/{id}/debiter:
+    post:
+      tags:
+      - Comptes
+      summary: Débiter
+      operationId: debiter
+      parameters:
+      - *id003
+      - &id004
+        name: montant
+        in: query
+        required: true
+        description: strictement positif
+        schema:
+          type: number
+      responses:
+        '200':
+          description: Succès
+          content:
+            application/json:
+              schema: *id001
+        '400':
+          description: Solde insuffisant ou montant invalide
+          content: *id002
+        '404':
+          description: Ressource introuvable
+          content: *id002
+  /api/comptes/{id}/crediter:
+    post:
+      tags:
+      - Comptes
+      summary: Créditer (compensation du débit)
+      operationId: crediter
+      parameters:
+      - *id003
+      - *id004
+      responses:
+        '200':
+          description: Succès
+          content:
+            application/json:
+              schema: *id001
+        '400':
+          description: Demande invalide ou opération refusée
+          content: *id002
+        '404':
+          description: Ressource introuvable
+          content: *id002
+components:
+  schemas:
+    Compte:
+      type: object
+      required:
+      - numero
+      properties:
+        id:
+          type: string
+          format: uuid
+        numero:
+          type: string
+          description: unique
+        solde:
+          type: number
+          minimum: 0

@@ -1,0 +1,91 @@
+# Réservation de tour : saga, pannes et cohérence
+
+`tour-service` est le seul point d'entrée du client. Il appelle les trois autres services en HTTP et ne lit jamais leur base.
+
+```mermaid
+flowchart LR
+  C[Client] --> T["tour-service :8084<br/>orchestrateur + journal H2"]
+  T -->|1. reserver / liberer| V["vol-service :8083"]
+  T -->|2. reserver / liberer| H["hotel-service :8082"]
+  T -->|3. debiter / crediter| P["paiement-service :8081"]
+```
+
+## Orchestration : le pattern Saga
+
+Chaque service a sa propre base, donc une transaction unique sur les trois est impossible. La **saga** la remplace par une suite de petites transactions locales. Chacune possède une opération inverse, sa **compensation**.
+
+| Ordre | Étape | Action | Compensation |
+|---|---|---|---|
+| 1 | Vol | `reserver` | `liberer` |
+| 2 | Hôtel | `reserver` | `liberer` |
+| 3 | Paiement | `debiter` | `crediter` |
+
+- **Orchestration plutôt que chorégraphie.** La classe `OrchestrateurTour` dirige tout : l'ordre des étapes se lit à un seul endroit et l'état de chaque réservation est visible.
+- **Paiement en dernier.** Le client n'est débité que si le vol et l'hôtel sont réservés.
+- **Compensation en ordre inverse.** Si le paiement échoue, on libère l'hôtel, puis le vol.
+- **Annulation par le client.** Elle réutilise la même compensation, remboursement compris.
+
+```mermaid
+sequenceDiagram
+  participant C as Client
+  participant T as tour-service
+  participant V as vol
+  participant H as hotel
+  participant P as paiement
+  C->>T: POST /api/v1/tours
+  T->>V: reserver
+  V-->>T: 200
+  T->>H: reserver
+  H-->>T: 200
+  T->>P: debiter
+  alt paiement accepté
+    P-->>T: 200
+    T-->>C: 201 CONFIRMEE
+  else solde insuffisant
+    P-->>T: 400
+    T->>H: liberer
+    T->>V: liberer
+    T-->>C: 409 ANNULEE
+  end
+```
+
+## Tolérance aux pannes
+
+| Pattern | Réglage | Rôle |
+|---|---|---|
+| Timeout | 2 s | ne jamais attendre indéfiniment un service |
+| Retry | 3 essais, attente croissante | absorber une coupure très courte |
+| Circuit breaker | ouvert après 3 échecs, pendant 10 s | ne plus appeler un service en panne, puis faire un essai |
+| Isolation | un client et un circuit par service | une panne de l'hôtel ne bloque pas les appels au vol |
+
+**Le retry est volontairement limité.** `reserver` et `debiter` ne sont pas idempotents. On réessaie donc seulement si la connexion n'a pas pu s'ouvrir, car on est alors sûr que rien n'a été exécuté. Après un timeout de réponse, réessayer pourrait débiter deux fois.
+
+| Réponse du service | Ce que l'on sait | Réaction | Code renvoyé |
+|---|---|---|---|
+| 4xx | opération refusée | compenser les étapes faites | 409 |
+| Connexion impossible | rien n'a été exécuté | réessayer, puis compenser | 503 |
+| Timeout ou 5xx | résultat inconnu | compenser les étapes sûres, signaler l'autre | 504 |
+
+## Garanties, convergence et cohérence
+
+- **Cohérence à terme, pas isolation.** Pendant quelques instants, une place peut être prise pour une réservation qui sera annulée.
+- **Journal de la saga.** L'état de chaque étape est enregistré avant et après chaque appel, dans une base H2 sur disque. Après un arrêt brutal, le service sait où il en était.
+- **Convergence.** Au démarrage puis toutes les 5 secondes, `RepriseAutomatique` relance les compensations non terminées.
+- **Pas de double réservation.** Une demande renvoyée avec la même `Idempotency-Key` retourne la réservation existante.
+- **Pas de double compensation.** Un verrou par réservation empêche deux traitements en parallèle, et une étape annulée n'est jamais annulée deux fois.
+
+| Statut | Signification |
+|---|---|
+| `EN_COURS` | étapes en cours d'exécution |
+| `CONFIRMEE` | vol, hôtel et paiement réussis |
+| `EN_COMPENSATION` | il reste des étapes à annuler |
+| `ANNULEE` | tout ce qui avait été fait est annulé |
+| `A_VERIFIER` | une étape au résultat inconnu demande une vérification humaine |
+
+## Limites connues
+
+- **Résultat inconnu.** `A_VERIFIER` existe parce que les trois services n'acceptent pas de clé d'idempotence. S'ils l'acceptaient, l'orchestrateur pourrait réessayer sans risque.
+- **Une seule instance.** Le verrou est en mémoire : plusieurs instances de `tour-service` demanderaient un verrou en base.
+- **Montant fourni par le client.** Les services vol et hôtel ne gèrent pas encore de prix.
+
+[Retour au README](../README.md)
