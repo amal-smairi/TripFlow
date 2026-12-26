@@ -16,13 +16,18 @@ import javax.ws.rs.Produces;
 import javax.ws.rs.QueryParam;
 import javax.ws.rs.core.MediaType;
 
+import org.eclipse.microprofile.openapi.annotations.Operation;
+import org.eclipse.microprofile.openapi.annotations.tags.Tag;
+
+import enit.paiement.api.dto.SoldeResponse;
 import enit.paiement.domain.Compte;
 import enit.paiement.exceptions.*;
 import enit.paiement.service.CompteService;
-
+import javax.ws.rs.HeaderParam;
 @Path("/api/comptes")
 @Produces(MediaType.APPLICATION_JSON)
 @Consumes(MediaType.APPLICATION_JSON)
+@Tag(name = "Comptes", description = "Comptes, solde, debit et credit")
 public class CompteResource {
 
     @Inject
@@ -63,16 +68,35 @@ public class CompteResource {
 
     @POST
     @Path("/{id}/crediter")
-    public Compte crediter(@PathParam("id") UUID id, @QueryParam("montant") BigDecimal montant)
-            throws EntityNotFoundException, InvalidOperationException {
-        return service.crediter(id, montant);
+    @Operation(summary = "Crediter le compte", description = "En-tete Idempotency-Key facultatif : "
+            + "renvoyer la meme cle n'execute pas l'operation une 2e fois.")
+    public Compte crediter(@PathParam("id") UUID id, @QueryParam("montant") BigDecimal montant,
+            @HeaderParam("Idempotency-Key") String cle)
+            throws EntityNotFoundException, InvalidOperationException, ConflitException {
+        return service.crediter(id, montant, cle);
     }
 
     @POST
     @Path("/{id}/debiter")
-    public Compte debiter(@PathParam("id") UUID id, @QueryParam("montant") BigDecimal montant)
-            throws EntityNotFoundException, InvalidOperationException {
-        return service.debiter(id, montant);
+    @Operation(summary = "Debiter le compte", description = "En-tete Idempotency-Key facultatif : "
+            + "renvoyer la meme cle n'execute pas l'operation une 2e fois.")
+    public Compte debiter(@PathParam("id") UUID id, @QueryParam("montant") BigDecimal montant,
+            @HeaderParam("Idempotency-Key") String cle)
+            throws EntityNotFoundException, InvalidOperationException, ConflitException {
+        return service.debiter(id, montant, cle);
     }
+
+    @GET
+    @Path("/{id}/solde")
+    @Operation(summary = "Verifier le solde disponible pour un montant")
+    public SoldeResponse solde(@PathParam("id") UUID id, @QueryParam("montant") BigDecimal montant)
+            throws EntityNotFoundException {
+        SoldeResponse r = new SoldeResponse();
+        r.solde = service.findById(id).getSolde();
+        r.montant = montant;
+        r.suffisant = montant != null && montant.signum() > 0 && r.solde.compareTo(montant) >= 0;
+        return r;
+    }
+
 
 }

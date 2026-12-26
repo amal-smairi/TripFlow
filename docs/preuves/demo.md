@@ -1,6 +1,6 @@
 # Preuve d'execution - scenarios normaux
 
-Execute le 2026-12-26T14:11:59
+Execute le 2026-12-26T20:18:47
 
 ## 1. Reservation reussie
 
@@ -9,7 +9,7 @@ Execute le 2026-12-26T14:11:59
 - CONFORME
 
 ```json
-{"chambreId":"0e180ec2-e2c7-4cb9-95f8-8d46b7e96e26","cleIdempotence":"c46ddd25-5e8b-4d59-b590-a6c5a36f7796","compteId":"227d7189-35ac-44ff-9817-25a50fd56f6b","creeLe":"2026-12-26T13:12:01.706907500Z","etatHotel":"FAITE","etatPaiement":"FAITE","etatVol":"FAITE","id":"ce94ed82-62e4-42ec-99f9-f6ea68cabe80","montant":300,"statut":"CONFIRMEE","volId":"7de355a5-cc00-4dd6-b9ee-80dbf4b26b2d"}
+{"chambreId":"afb0e5c4-fa22-435a-b200-0b6275bd7ab4","cleIdempotence":"0f5d0da4-7355-4612-991b-162e0760d733","compteId":"42d4c415-b9a8-4ad5-a472-e3158d017725","creeLe":"2026-12-26T19:18:50.186120200Z","etatHotel":"FAITE","etatPaiement":"FAITE","etatVol":"FAITE","id":"64bae65f-3f62-4eb8-a665-9a102a9057ba","montant":300,"statut":"CONFIRMEE","volId":"397a2740-fbb2-45fa-9220-76b2a32ecf3c"}
 ```
 
 ## 2. Meme requete renvoyee avec la meme Idempotency-Key : rien n'est refait
@@ -19,7 +19,7 @@ Execute le 2026-12-26T14:11:59
 - CONFORME
 
 ```json
-{"chambreId":"0e180ec2-e2c7-4cb9-95f8-8d46b7e96e26","cleIdempotence":"c46ddd25-5e8b-4d59-b590-a6c5a36f7796","compteId":"227d7189-35ac-44ff-9817-25a50fd56f6b","creeLe":"2026-12-26T13:12:01.706908Z","etatHotel":"FAITE","etatPaiement":"FAITE","etatVol":"FAITE","id":"ce94ed82-62e4-42ec-99f9-f6ea68cabe80","montant":300.00,"statut":"CONFIRMEE","volId":"7de355a5-cc00-4dd6-b9ee-80dbf4b26b2d"}
+{"chambreId":"afb0e5c4-fa22-435a-b200-0b6275bd7ab4","cleIdempotence":"0f5d0da4-7355-4612-991b-162e0760d733","compteId":"42d4c415-b9a8-4ad5-a472-e3158d017725","creeLe":"2026-12-26T19:18:50.186120Z","etatHotel":"FAITE","etatPaiement":"FAITE","etatVol":"FAITE","id":"64bae65f-3f62-4eb8-a665-9a102a9057ba","montant":300.00,"statut":"CONFIRMEE","volId":"397a2740-fbb2-45fa-9220-76b2a32ecf3c"}
 ```
 
 ## 3. Solde insuffisant : hotel et vol sont liberes
@@ -29,7 +29,7 @@ Execute le 2026-12-26T14:11:59
 - CONFORME
 
 ```json
-{"causeEchec":"REFUS_METIER","chambreId":"0e180ec2-e2c7-4cb9-95f8-8d46b7e96e26","compteId":"227d7189-35ac-44ff-9817-25a50fd56f6b","creeLe":"2026-12-26T13:12:02.412929600Z","etatHotel":"ANNULEE","etatPaiement":"REFUSEE","etatVol":"ANNULEE","id":"eb3948aa-e50b-4126-ae94-9df9fd7d6c52","montant":5000,"motif":"paiement : solde insuffisant","statut":"ANNULEE","volId":"7de355a5-cc00-4dd6-b9ee-80dbf4b26b2d"}
+{"causeEchec":"REFUS_METIER","chambreId":"afb0e5c4-fa22-435a-b200-0b6275bd7ab4","compteId":"42d4c415-b9a8-4ad5-a472-e3158d017725","creeLe":"2026-12-26T19:18:50.903979500Z","etatHotel":"ANNULEE","etatPaiement":"REFUSEE","etatVol":"ANNULEE","id":"2841dac3-26de-48aa-9b3c-bfb41bb736b6","montant":5000,"motif":"paiement : solde insuffisant","statut":"ANNULEE","volId":"397a2740-fbb2-45fa-9220-76b2a32ecf3c"}
 ```
 
 ## 4. Plus de chambre : le vol est libere, le compte n'est pas touche
@@ -39,7 +39,7 @@ Execute le 2026-12-26T14:11:59
 - CONFORME
 
 ```json
-{"causeEchec":"REFUS_METIER","chambreId":"a5affc75-3585-4eeb-b11b-d3cdf617a0d5","compteId":"227d7189-35ac-44ff-9817-25a50fd56f6b","creeLe":"2026-12-26T13:12:02.631360200Z","etatHotel":"REFUSEE","etatPaiement":"NON_FAITE","etatVol":"ANNULEE","id":"9e5ecf5f-d792-4c54-ae2c-ca3a51aaf13a","montant":300,"motif":"hotel : plus de chambre disponible","statut":"ANNULEE","volId":"7de355a5-cc00-4dd6-b9ee-80dbf4b26b2d"}
+{"causeEchec":"REFUS_METIER","chambreId":"5799617f-4116-4bf0-ab8e-d115801947ee","compteId":"42d4c415-b9a8-4ad5-a472-e3158d017725","creeLe":"2026-12-26T19:18:51.083979400Z","etatHotel":"REFUSEE","etatPaiement":"NON_FAITE","etatVol":"ANNULEE","id":"b1bdf337-e34b-4be1-8155-ef4bc7fafe74","montant":300,"motif":"hotel : plus de chambre disponible","statut":"ANNULEE","volId":"397a2740-fbb2-45fa-9220-76b2a32ecf3c"}
 ```
 
 ## 5. Annulation par le client : tout est rendu
@@ -49,7 +49,7 @@ Execute le 2026-12-26T14:11:59
 - CONFORME
 
 ```json
-{"chambreId":"0e180ec2-e2c7-4cb9-95f8-8d46b7e96e26","cleIdempotence":"c46ddd25-5e8b-4d59-b590-a6c5a36f7796","compteId":"227d7189-35ac-44ff-9817-25a50fd56f6b","creeLe":"2026-12-26T13:12:01.706908Z","etatHotel":"ANNULEE","etatPaiement":"ANNULEE","etatVol":"ANNULEE","id":"ce94ed82-62e4-42ec-99f9-f6ea68cabe80","montant":300.00,"motif":"annulation demandee par le client","statut":"ANNULEE","volId":"7de355a5-cc00-4dd6-b9ee-80dbf4b26b2d"}
+{"chambreId":"afb0e5c4-fa22-435a-b200-0b6275bd7ab4","cleIdempotence":"0f5d0da4-7355-4612-991b-162e0760d733","compteId":"42d4c415-b9a8-4ad5-a472-e3158d017725","creeLe":"2026-12-26T19:18:50.186120Z","etatHotel":"ANNULEE","etatPaiement":"ANNULEE","etatVol":"ANNULEE","id":"64bae65f-3f62-4eb8-a665-9a102a9057ba","montant":300.00,"motif":"annulation demandee par le client","statut":"ANNULEE","volId":"397a2740-fbb2-45fa-9220-76b2a32ecf3c"}
 ```
 
 **Resultat : tous les scenarios sont conformes.**

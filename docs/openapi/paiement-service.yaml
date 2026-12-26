@@ -1,8 +1,8 @@
 openapi: 3.0.3
 info:
   title: paiement-service
-  version: 1.0.0
-  description: 'Comptes bancaires : débit et crédit.'
+  version: 1.1.0
+  description: Comptes, paiements, transactions et remboursements.
 servers:
 - url: http://localhost:8081
 paths:
@@ -19,7 +19,7 @@ paths:
             application/json:
               schema:
                 type: array
-                items: &id001
+                items:
                   $ref: '#/components/schemas/Compte'
     post:
       tags:
@@ -30,16 +30,18 @@ paths:
         required: true
         content:
           application/json:
-            schema: *id001
+            schema:
+              $ref: '#/components/schemas/Compte'
       responses:
         '200':
           description: Succès
           content:
             application/json:
-              schema: *id001
+              schema:
+                $ref: '#/components/schemas/Compte'
         '400':
           description: Demande invalide ou opération refusée
-          content: &id002
+          content:
             text/plain:
               schema:
                 type: string
@@ -52,19 +54,27 @@ paths:
         required: true
         content:
           application/json:
-            schema: *id001
+            schema:
+              $ref: '#/components/schemas/Compte'
       responses:
         '200':
           description: Succès
           content:
             application/json:
-              schema: *id001
+              schema:
+                $ref: '#/components/schemas/Compte'
         '400':
           description: Demande invalide ou opération refusée
-          content: *id002
+          content:
+            text/plain:
+              schema:
+                type: string
         '404':
           description: Ressource introuvable
-          content: *id002
+          content:
+            text/plain:
+              schema:
+                type: string
   /api/comptes/{id}:
     get:
       tags:
@@ -72,8 +82,7 @@ paths:
       summary: Lire
       operationId: lire
       parameters:
-      - &id003
-        name: id
+      - name: id
         in: path
         required: true
         schema:
@@ -84,17 +93,26 @@ paths:
           description: Succès
           content:
             application/json:
-              schema: *id001
+              schema:
+                $ref: '#/components/schemas/Compte'
         '404':
           description: Ressource introuvable
-          content: *id002
+          content:
+            text/plain:
+              schema:
+                type: string
     delete:
       tags:
       - Comptes
       summary: Supprimer
       operationId: supprimer
       parameters:
-      - *id003
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
       responses:
         '204':
           description: Supprimé (aussi si la ressource n’existait pas)
@@ -115,10 +133,14 @@ paths:
           description: Succès
           content:
             application/json:
-              schema: *id001
+              schema:
+                $ref: '#/components/schemas/Compte'
         '404':
           description: Ressource introuvable
-          content: *id002
+          content:
+            text/plain:
+              schema:
+                type: string
   /api/comptes/{id}/debiter:
     post:
       tags:
@@ -126,26 +148,49 @@ paths:
       summary: Débiter
       operationId: debiter
       parameters:
-      - *id003
-      - &id004
-        name: montant
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: montant
         in: query
         required: true
         description: strictement positif
         schema:
           type: number
+      - name: Idempotency-Key
+        in: header
+        required: false
+        schema:
+          type: string
+          maxLength: 100
       responses:
         '200':
           description: Succès
           content:
             application/json:
-              schema: *id001
+              schema:
+                $ref: '#/components/schemas/Compte'
         '400':
           description: Solde insuffisant ou montant invalide
-          content: *id002
+          content:
+            text/plain:
+              schema:
+                type: string
         '404':
           description: Ressource introuvable
-          content: *id002
+          content:
+            text/plain:
+              schema:
+                type: string
+        '409':
+          description: Conflit avec l’état existant
+          content:
+            text/plain:
+              schema:
+                type: string
   /api/comptes/{id}/crediter:
     post:
       tags:
@@ -153,20 +198,492 @@ paths:
       summary: Créditer (compensation du débit)
       operationId: crediter
       parameters:
-      - *id003
-      - *id004
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: montant
+        in: query
+        required: true
+        description: strictement positif
+        schema:
+          type: number
+      - name: Idempotency-Key
+        in: header
+        required: false
+        schema:
+          type: string
+          maxLength: 100
       responses:
         '200':
           description: Succès
           content:
             application/json:
-              schema: *id001
+              schema:
+                $ref: '#/components/schemas/Compte'
         '400':
           description: Demande invalide ou opération refusée
-          content: *id002
+          content:
+            text/plain:
+              schema:
+                type: string
         '404':
           description: Ressource introuvable
-          content: *id002
+          content:
+            text/plain:
+              schema:
+                type: string
+        '409':
+          description: Conflit avec l’état existant
+          content:
+            text/plain:
+              schema:
+                type: string
+  /api/comptes/{id}/solde:
+    get:
+      tags:
+      - Comptes
+      summary: Vérifier le solde disponible
+      responses:
+        '200':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Solde'
+        '404':
+          description: Ressource introuvable
+          content:
+            text/plain:
+              schema:
+                type: string
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: montant
+        in: query
+        required: false
+        schema:
+          type: number
+  /api/paiements:
+    get:
+      tags:
+      - Paiements
+      summary: Lister les paiements
+      responses:
+        '200':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Paiement'
+    post:
+      tags:
+      - Paiements
+      summary: Créer un paiement
+      responses:
+        '201':
+          description: Créé
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Paiement'
+        '200':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Paiement'
+        '400':
+          description: Demande invalide ou opération refusée
+          content:
+            text/plain:
+              schema:
+                type: string
+        '404':
+          description: Ressource introuvable
+          content:
+            text/plain:
+              schema:
+                type: string
+        '409':
+          description: Conflit avec l’état existant
+          content:
+            text/plain:
+              schema:
+                type: string
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          maxLength: 100
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PaiementRequest'
+  /api/paiements/{id}:
+    get:
+      tags:
+      - Paiements
+      summary: Consulter un paiement
+      responses:
+        '200':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Paiement'
+        '404':
+          description: Ressource introuvable
+          content:
+            text/plain:
+              schema:
+                type: string
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+  /api/paiements/{id}/statut:
+    get:
+      tags:
+      - Paiements
+      summary: Consulter le statut
+      responses:
+        '200':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StatutPaiement'
+        '404':
+          description: Ressource introuvable
+          content:
+            text/plain:
+              schema:
+                type: string
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+  /api/paiements/compte/{compteId}:
+    get:
+      tags:
+      - Paiements
+      summary: Paiements d’un compte
+      responses:
+        '200':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Paiement'
+      parameters:
+      - name: compteId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+  /api/paiements/reservation/{reservationId}:
+    get:
+      tags:
+      - Paiements
+      summary: Paiements d’une réservation
+      responses:
+        '200':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Paiement'
+      parameters:
+      - name: reservationId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+  /api/paiements/{id}/confirmer:
+    post:
+      tags:
+      - Paiements
+      summary: Confirmer un virement
+      responses:
+        '200':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Paiement'
+        '404':
+          description: Ressource introuvable
+          content:
+            text/plain:
+              schema:
+                type: string
+        '409':
+          description: Conflit avec l’état existant
+          content:
+            text/plain:
+              schema:
+                type: string
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+  /api/paiements/{id}/refuser:
+    post:
+      tags:
+      - Paiements
+      summary: Refuser un virement
+      responses:
+        '200':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Paiement'
+        '404':
+          description: Ressource introuvable
+          content:
+            text/plain:
+              schema:
+                type: string
+        '409':
+          description: Conflit avec l’état existant
+          content:
+            text/plain:
+              schema:
+                type: string
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+  /api/paiements/{id}/remboursements:
+    get:
+      tags:
+      - Remboursements
+      summary: Remboursements d’un paiement
+      responses:
+        '200':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Remboursement'
+        '404':
+          description: Ressource introuvable
+          content:
+            text/plain:
+              schema:
+                type: string
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    post:
+      tags:
+      - Remboursements
+      summary: Rembourser (total ou partiel)
+      responses:
+        '201':
+          description: Créé
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Remboursement'
+        '200':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Remboursement'
+        '400':
+          description: Demande invalide ou opération refusée
+          content:
+            text/plain:
+              schema:
+                type: string
+        '404':
+          description: Ressource introuvable
+          content:
+            text/plain:
+              schema:
+                type: string
+        '409':
+          description: Conflit avec l’état existant
+          content:
+            text/plain:
+              schema:
+                type: string
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          maxLength: 100
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RemboursementRequest'
+  /api/paiements/{id}/remboursements/total:
+    get:
+      tags:
+      - Remboursements
+      summary: Montant déjà remboursé
+      responses:
+        '200':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TotalRembourse'
+        '404':
+          description: Ressource introuvable
+          content:
+            text/plain:
+              schema:
+                type: string
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+  /api/remboursements:
+    get:
+      tags:
+      - Remboursements
+      summary: Lister les remboursements
+      responses:
+        '200':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Remboursement'
+  /api/remboursements/{id}:
+    get:
+      tags:
+      - Remboursements
+      summary: Consulter un remboursement
+      responses:
+        '200':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Remboursement'
+        '404':
+          description: Ressource introuvable
+          content:
+            text/plain:
+              schema:
+                type: string
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+  /api/transactions:
+    get:
+      tags:
+      - Transactions
+      summary: Lister les transactions
+      responses:
+        '200':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Transaction'
+      parameters:
+      - name: compteId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      - name: paiementId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+  /api/transactions/{id}:
+    get:
+      tags:
+      - Transactions
+      summary: Consulter une transaction
+      responses:
+        '200':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Transaction'
+        '404':
+          description: Ressource introuvable
+          content:
+            text/plain:
+              schema:
+                type: string
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
 components:
   schemas:
     Compte:
@@ -183,3 +700,158 @@ components:
         solde:
           type: number
           minimum: 0
+    PaiementRequest:
+      type: object
+      properties:
+        compteId:
+          type: string
+          format: uuid
+        reservationId:
+          type: string
+          format: uuid
+        montant:
+          type: number
+        methodePaiement:
+          type: string
+          enum:
+          - CARTE
+          - VIREMENT
+          - SOLDE_COMPTE
+        description:
+          type: string
+      required:
+      - compteId
+      - reservationId
+      - montant
+      - methodePaiement
+    Paiement:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        compteId:
+          type: string
+          format: uuid
+        reservationId:
+          type: string
+          format: uuid
+        montant:
+          type: number
+        datePaiement:
+          type: string
+          format: date-time
+        statut:
+          type: string
+          enum:
+          - EN_ATTENTE
+          - REUSSI
+          - REFUSE
+          - REMBOURSE
+        methodePaiement:
+          type: string
+          enum:
+          - CARTE
+          - VIREMENT
+          - SOLDE_COMPTE
+        description:
+          type: string
+    StatutPaiement:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        statut:
+          type: string
+          enum:
+          - EN_ATTENTE
+          - REUSSI
+          - REFUSE
+          - REMBOURSE
+    RemboursementRequest:
+      type: object
+      properties:
+        montant:
+          type: number
+          description: 'absent : remboursement total du reste'
+        motif:
+          type: string
+    Remboursement:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        paiementId:
+          type: string
+          format: uuid
+        montant:
+          type: number
+        dateRemboursement:
+          type: string
+          format: date-time
+        motif:
+          type: string
+        statut:
+          type: string
+          enum:
+          - EN_ATTENTE
+          - REUSSI
+          - REFUSE
+    TotalRembourse:
+      type: object
+      properties:
+        montantPaye:
+          type: number
+        montantRembourse:
+          type: number
+        resteRemboursable:
+          type: number
+    Transaction:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        paiementId:
+          type: string
+          format: uuid
+        compteId:
+          type: string
+          format: uuid
+        type:
+          type: string
+          enum:
+          - DEBIT
+          - CREDIT
+          - REMBOURSEMENT
+        montant:
+          type: number
+        dateTransaction:
+          type: string
+          format: date-time
+        statut:
+          type: string
+          enum:
+          - EN_ATTENTE
+          - REUSSI
+          - REFUSE
+        description:
+          type: string
+        impacteSolde:
+          type: boolean
+    Solde:
+      type: object
+      properties:
+        solde:
+          type: number
+        montant:
+          type: number
+        suffisant:
+          type: boolean
+tags:
+- name: Comptes
+- name: Paiements
+- name: Remboursements
+- name: Transactions
