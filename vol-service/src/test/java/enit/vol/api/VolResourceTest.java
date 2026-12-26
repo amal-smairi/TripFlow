@@ -11,12 +11,20 @@ import java.util.UUID;
 
 import javax.ws.rs.core.MediaType;
 
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import io.quarkus.test.common.QuarkusTestResource;
 import io.quarkus.test.junit.QuarkusTest;
 
 @QuarkusTest
+@QuarkusTestResource(AuthSimulee.class)
 public class VolResourceTest {
+
+    @BeforeEach
+    void connecter() {
+        AuthSimulee.utiliser(AuthSimulee.jeton("test", "ADMIN", "SERVICE"));
+    }
 
     @Test
     public void crudAndSeatOperations() {

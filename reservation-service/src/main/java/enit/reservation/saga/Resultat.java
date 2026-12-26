@@ -6,7 +6,7 @@ public enum Resultat {
     OK,
     /** 4xx : refus metier, rien n'a ete modifie. */
     REFUS,
-    /** Connexion impossible : la requete n'est jamais partie, on peut reessayer. */
+    /** Connexion impossible ou jeton refuse : rien n'a ete execute, on peut reessayer. */
     INJOIGNABLE,
     /** Timeout, coupure ou 5xx : on ignore si l'operation a eu lieu. */
     INCONNU

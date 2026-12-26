@@ -21,6 +21,13 @@ paths:
                 type: array
                 items: &id001
                   $ref: '#/components/schemas/ReservationTour'
+        '401':
+          description: Jeton absent, expiré ou invalide
+        '403':
+          description: Rôle insuffisant ou ressource d’un autre client
+      description: 'Rôle : CLIENT (les siennes), ADMIN.'
+      security:
+      - bearer: []
     post:
       tags:
       - Tours
@@ -84,6 +91,13 @@ paths:
           content:
             application/json:
               schema: *id001
+        '401':
+          description: Jeton absent, expiré ou invalide
+        '403':
+          description: Rôle insuffisant ou ressource d’un autre client
+      description: 'Rôle : CLIENT.'
+      security:
+      - bearer: []
   /api/v1/tours/{id}:
     get:
       tags:
@@ -107,6 +121,13 @@ paths:
         '404':
           description: Ressource introuvable
           content: *id003
+        '401':
+          description: Jeton absent, expiré ou invalide
+        '403':
+          description: Rôle insuffisant ou ressource d’un autre client
+      description: 'Rôle : CLIENT (les siennes), ADMIN.'
+      security:
+      - bearer: []
   /api/v1/tours/{id}/annuler:
     post:
       tags:
@@ -132,6 +153,13 @@ paths:
         '409':
           description: Annulation impossible dans l’état actuel
           content: *id003
+        '401':
+          description: Jeton absent, expiré ou invalide
+        '403':
+          description: Rôle insuffisant ou ressource d’un autre client
+      description: 'Rôle : CLIENT (les siennes), ADMIN.'
+      security:
+      - bearer: []
 components:
   schemas:
     DemandeReservation:
@@ -196,3 +224,13 @@ components:
         creeLe:
           type: string
           format: date-time
+        clientId:
+          type: string
+          format: uuid
+          description: client qui a réservé, lu dans son jeton
+  securitySchemes:
+    bearer:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: accessToken obtenu avec POST /api/auth/login (auth-service)

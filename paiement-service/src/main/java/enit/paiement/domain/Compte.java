@@ -17,6 +17,8 @@ public class Compte {
     @Column(unique = true, nullable = false)
     private String numero;
     private BigDecimal solde;
+    /** id (auth-service) du client autorise a consulter ce compte et a payer avec */
+    private UUID proprietaireId;
 
     public Compte() {
     }
@@ -56,6 +58,14 @@ public class Compte {
 
     public void setNumero(String numero) {
         this.numero = numero;
+    }
+
+    public UUID getProprietaireId() {
+        return proprietaireId;
+    }
+
+    public void setProprietaireId(UUID proprietaireId) {
+        this.proprietaireId = proprietaireId;
     }
 
     public BigDecimal getSolde() {

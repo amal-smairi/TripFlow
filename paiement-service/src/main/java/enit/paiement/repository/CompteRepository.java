@@ -20,6 +20,11 @@ public class CompteRepository {
         return em.createQuery("select c from Compte c", Compte.class).getResultList();
     }
 
+    public List<Compte> findByProprietaire(UUID proprietaireId) {
+        return em.createQuery("select c from Compte c where c.proprietaireId = :p", Compte.class)
+                .setParameter("p", proprietaireId).getResultList();
+    }
+
     public Compte find(UUID id) {
         return em.find(Compte.class, id);
     }

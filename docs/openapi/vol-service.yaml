@@ -43,6 +43,13 @@ paths:
             text/plain:
               schema:
                 type: string
+        '401':
+          description: Jeton absent, expiré ou invalide
+        '403':
+          description: Rôle insuffisant ou ressource d’un autre client
+      description: 'Rôle : ADMIN.'
+      security:
+      - bearer: []
     put:
       tags:
       - Vols V1
@@ -65,6 +72,13 @@ paths:
         '404':
           description: Ressource introuvable
           content: *id002
+        '401':
+          description: Jeton absent, expiré ou invalide
+        '403':
+          description: Rôle insuffisant ou ressource d’un autre client
+      description: 'Rôle : ADMIN.'
+      security:
+      - bearer: []
   /api/vols/{id}:
     get:
       tags:
@@ -98,6 +112,13 @@ paths:
       responses:
         '204':
           description: Supprimé (aussi si la ressource n’existait pas)
+        '401':
+          description: Jeton absent, expiré ou invalide
+        '403':
+          description: Rôle insuffisant ou ressource d’un autre client
+      description: 'Rôle : ADMIN.'
+      security:
+      - bearer: []
   /api/vols/{id}/reserver:
     post:
       tags:
@@ -118,6 +139,13 @@ paths:
         '404':
           description: Ressource introuvable
           content: *id002
+        '401':
+          description: Jeton absent, expiré ou invalide
+        '403':
+          description: Rôle insuffisant ou ressource d’un autre client
+      description: 'Rôle : SERVICE.'
+      security:
+      - bearer: []
   /api/vols/{id}/liberer:
     post:
       tags:
@@ -138,6 +166,13 @@ paths:
         '404':
           description: Ressource introuvable
           content: *id002
+        '401':
+          description: Jeton absent, expiré ou invalide
+        '403':
+          description: Rôle insuffisant ou ressource d’un autre client
+      description: 'Rôle : SERVICE.'
+      security:
+      - bearer: []
   /api/v2/vols:
     get:
       tags:
@@ -177,6 +212,13 @@ paths:
         '400':
           description: Demande invalide ou opération refusée
           content: *id002
+        '401':
+          description: Jeton absent, expiré ou invalide
+        '403':
+          description: Rôle insuffisant ou ressource d’un autre client
+      description: 'Rôle : ADMIN.'
+      security:
+      - bearer: []
     put:
       tags:
       - Vols V2
@@ -199,6 +241,13 @@ paths:
         '404':
           description: Ressource introuvable
           content: *id002
+        '401':
+          description: Jeton absent, expiré ou invalide
+        '403':
+          description: Rôle insuffisant ou ressource d’un autre client
+      description: 'Rôle : ADMIN.'
+      security:
+      - bearer: []
   /api/v2/vols/{id}:
     get:
       tags:
@@ -226,6 +275,13 @@ paths:
       responses:
         '204':
           description: Supprimé (aussi si la ressource n’existait pas)
+        '401':
+          description: Jeton absent, expiré ou invalide
+        '403':
+          description: Rôle insuffisant ou ressource d’un autre client
+      description: 'Rôle : ADMIN.'
+      security:
+      - bearer: []
   /api/v2/vols/{id}/reserver:
     post:
       tags:
@@ -246,6 +302,13 @@ paths:
         '404':
           description: Ressource introuvable
           content: *id002
+        '401':
+          description: Jeton absent, expiré ou invalide
+        '403':
+          description: Rôle insuffisant ou ressource d’un autre client
+      description: 'Rôle : SERVICE.'
+      security:
+      - bearer: []
   /api/v2/vols/{id}/liberer:
     post:
       tags:
@@ -266,6 +329,13 @@ paths:
         '404':
           description: Ressource introuvable
           content: *id002
+        '401':
+          description: Jeton absent, expiré ou invalide
+        '403':
+          description: Rôle insuffisant ou ressource d’un autre client
+      description: 'Rôle : SERVICE.'
+      security:
+      - bearer: []
 components:
   schemas:
     Vol:
@@ -283,3 +353,9 @@ components:
         nombreDispo:
           type: integer
           minimum: 0
+  securitySchemes:
+    bearer:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: accessToken obtenu avec POST /api/auth/login (auth-service)

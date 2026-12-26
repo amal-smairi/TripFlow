@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Customer Authentication with JWT</title>
+<style>
+@page{size:A4;margin:20mm 20mm 18mm}
+body{font:10.5pt/1.45 "Calibri","Segoe UI",Arial,sans-serif;color:#1c2430;margin:0}
+h1{font-size:20pt;margin:0 0 4mm;color:#173a5e}
+h2{font-size:13.5pt;color:#173a5e;margin:7mm 0 2mm;break-after:avoid}
+h3{font-size:11pt;margin:4mm 0 1mm;break-after:avoid}
+p{margin:0 0 2.4mm} ul,ol{margin:0 0 2.4mm;padding-left:5mm} li{margin-bottom:1mm}
+table{border-collapse:collapse;width:100%;margin:1.5mm 0 3.5mm;font-size:9.5pt}
+tr,table,figure{break-inside:avoid} p:has(+ul),p:has(+table){break-after:avoid} td:first-child code{white-space:nowrap} thead{display:table-header-group}
+th{background:#e8eef5;text-align:left} th,td{border:1px solid #b9c5d3;padding:1.2mm 2mm;vertical-align:top}
+code{font:9pt Consolas,"DejaVu Sans Mono",monospace}
+figure{margin:3mm 0 4mm;text-align:center} figcaption{font-size:9pt;color:#4a5666;margin-top:1.5mm}
+svg{width:100%;height:auto} svg text{font:12px "Calibri","Segoe UI",Arial,sans-serif;fill:#1c2430}
+.b{fill:#f4f7fa;stroke:#173a5e;stroke-width:1.3}.n{fill:#dcebdc;stroke:#2d6a36;stroke-width:1.6}
+.l{stroke:#4a5666;stroke-width:1.3;fill:none;marker-end:url(#f)}.v{stroke:#9aa7b5;stroke-dasharray:4 3}
+svg .t{font-weight:700}svg .s{font-size:11px;fill:#4a5666}
+.sw{width:78%;aspect-ratio:1300/895;object-fit:cover;object-position:top;border:1px solid #b9c5d3}
+.r{text-align:right;white-space:nowrap}
+/* mise en page compacte : 3 pages */
+@page{margin:15mm 20mm}
+body{line-height:1.38}
+h2{margin-top:5mm}
+th,td{padding-top:1mm;padding-bottom:1mm}
+figure{margin-top:2mm;margin-bottom:2mm}
+figure svg{width:86%;display:block;margin:0 auto}
+</style></head><body>
+<h1>Customer Authentication with JWT</h1>
+<p>TripFlow books a flight, a hotel room and a payment as one operation. Before this work, its APIs were open: anyone could cancel another person’s booking or take money from an account.</p>
+<p>We added user accounts and access control. Customers now log in, book with their own payment account, and see only their own bookings.</p>
+
+<h2>How it works</h2>
+<p>We created a new microservice, <code>auth-service</code>, which manages users and issues a JWT (JSON Web Token) at login. A JWT is a signed proof of identity that the customer sends with each request.</p>
+<figure><svg viewBox="0 0 680 262" role="img" aria-label="Architecture: the customer logs in to auth-service, then calls tour-service, which calls the flight, hotel and payment services with a service token">
+<defs><marker id="f" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 10 5 0 10z" fill="#4a5666"/></marker></defs>
+<rect class="b" x="8" y="152" width="100" height="46" rx="5"/><text class="t" x="58" y="179" text-anchor="middle">Customer</text>
+<rect class="n" x="262" y="14" width="160" height="56" rx="5"/><text class="t" x="342" y="38" text-anchor="middle">auth-service :8085</text><text class="s" x="342" y="56" text-anchor="middle">users, private key</text>
+<rect class="b" x="262" y="147" width="160" height="56" rx="5"/><text class="t" x="342" y="171" text-anchor="middle">tour-service :8084</text><text class="s" x="342" y="189" text-anchor="middle">trip booking</text>
+<rect class="b" x="532" y="92" width="140" height="40" rx="5"/><text class="t" x="602" y="117" text-anchor="middle">vol-service :8083</text>
+<rect class="b" x="532" y="155" width="140" height="40" rx="5"/><text class="t" x="602" y="180" text-anchor="middle">hotel-service :8082</text>
+<rect class="b" x="532" y="218" width="140" height="40" rx="5"/><text class="t" x="602" y="243" text-anchor="middle">paiement-service :8081</text>
+<path class="l" d="M58 152V42H262"/><text x="70" y="34">1. register, log in</text>
+<path class="l" d="M108 175H262"/><text x="116" y="167">2. request + customer token</text>
+<path class="l" d="M342 147V70"/><text x="350" y="106">3. service secret,</text><text x="350" y="121">for a service token</text>
+<path class="l" d="M422 168 L532 114"/><path class="l" d="M422 175H532"/><path class="l" d="M422 182 L532 236"/><text x="440" y="226">4. service</text><text x="440" y="241">token</text>
+</svg><figcaption>The new service is in green. Each service checks tokens itself, using the public key of <code>auth-service</code>.</figcaption></figure>
+<ol>
+<li>The customer logs in and receives an access token, valid for 15 minutes, and a refresh token, valid for 7 days.</li>
+<li>The customer sends the access token to <code>tour-service</code> with each request.</li>
+<li><code>tour-service</code> gets its own service token from <code>auth-service</code>.</li>
+<li>It uses this token to call the flight, hotel and payment services.</li>
+</ol>
+<p>Services have their own token because an unfinished booking may need to be cancelled after the customer has left. <code>reservation-service</code>, our asynchronous version of <code>tour-service</code>, follows the same rules.</p>
+
+<h2>What we added</h2>
+<table><thead><tr><th style="width:27%">Feature</th><th>What it does</th></tr></thead><tbody>
+<tr><td>Accounts</td><td>Customers can register, log in, stay logged in and log out. Passwords are stored as bcrypt hashes, never in clear text.</td></tr>
+<tr><td>Access control</td><td>Every service checks who is calling and what they are allowed to do.</td></tr>
+<tr><td>Login limit</td><td>Five wrong passwords block login for that email, from the same address, for up to 15 minutes.</td></tr>
+<tr><td>Password reset</td><td>The customer receives a code by email. It works once and expires after 30 minutes.</td></tr>
+<tr><td>HTTPS</td><td>An optional start mode encrypts all traffic, including calls between services.</td></tr>
+<tr><td>Failure handling</td><td>If <code>auth-service</code> stops during a cancellation, the cancellation finishes when it comes back.</td></tr>
+<tr><td>Swagger UI</td><td>The new API can be read and tried in the browser, like our other services.</td></tr>
+</tbody></table>
+
+<h2>Who can do what</h2>
+<table><thead><tr><th>Action</th><th>Allowed for</th></tr></thead><tbody>
+<tr><td>Browse flights and rooms</td><td>Everyone, without logging in</td></tr>
+<tr><td>Book a trip</td><td>Customers, with their own payment account</td></tr>
+<tr><td>View or cancel a booking</td><td>The customer who made it, and the administrator</td></tr>
+<tr><td>View a payment account</td><td>Its owner, and the administrator</td></tr>
+<tr><td>Manage flights, rooms and payment accounts</td><td>The administrator</td></tr>
+<tr><td>Reserve a seat or room, or charge an account directly</td><td>TripFlow’s own services only</td></tr>
+</tbody></table>
+<p>A missing or invalid token returns error <strong>401</strong>. A valid token without the required permission returns <strong>403</strong>.</p>
+
+<h2>API of the new service</h2>
+<figure><img class="sw" src="swagger-auth-service.png" alt="Swagger UI of auth-service, showing its nine operations and the Authorize button"><figcaption>Swagger UI of <code>auth-service</code>, at <code>http://localhost:8085/q/swagger-ui</code>.</figcaption></figure>
+
+<h2>Tests</h2>
+<p>All 131 automated tests pass: the 36 we already had, adapted to the new login, and 95 new ones. Most of the new tests check that the system refuses what it should refuse, such as an expired token or a request for another customer’s booking.</p>
+<table><thead><tr><th>Service</th><th class="r">Before</th><th class="r">Added</th><th>Main checks added</th></tr></thead><tbody>
+<tr><td><code>auth-service</code></td><td class="r">–</td><td class="r">40</td><td>login, tokens, login limit, password reset, HTTPS</td></tr>
+<tr><td><code>vol-service</code></td><td class="r">6</td><td class="r">8</td><td>permissions, in API versions 1 and 2</td></tr>
+<tr><td><code>hotel-service</code></td><td class="r">9</td><td class="r">8</td><td>permissions, in API versions 1 and 2</td></tr>
+<tr><td><code>paiement-service</code></td><td class="r">9</td><td class="r">6</td><td>account ownership</td></tr>
+<tr><td><code>tour-service</code></td><td class="r">12</td><td class="r">20</td><td>booking ownership, service tokens</td></tr>
+<tr><td><code>reservation-service</code></td><td class="r">0</td><td class="r">13</td><td>booking ownership, service tokens</td></tr>
+<tr><td><strong>Total</strong></td><td class="r"><strong>36</strong></td><td class="r"><strong>95</strong></td><td></td></tr>
+</tbody></table>
+<p>We also ran the services together. Our five booking scenarios gave the expected results over both HTTP and HTTPS, and requests without a valid token were refused.</p>
+
+<h2>Current limits</h2>
+<ul>
+<li>The HTTPS certificate is created locally, so browsers show a warning. A public website would need a certificate from a recognised authority.</li>
+<li>Email addresses are not verified at registration.</li>
+<li>After logout, an access token already issued still works until it expires, 15 minutes at most.</li>
+<li>When several customers book at the same moment, the flight and hotel services can count too few places as taken. This problem existed before we added authentication. Locking the stock during each update would fix it.</li>
+</ul>
+</body></html>

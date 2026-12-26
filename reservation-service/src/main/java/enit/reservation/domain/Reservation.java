@@ -12,6 +12,8 @@ public class Reservation {
 
     @Id
     private UUID id;
+    /** id (auth-service) du client ; null pour une reservation anterieure a l'authentification */
+    private UUID clientId;
     private UUID compteId;
     private UUID chambreId;
     private UUID volId;
@@ -35,6 +37,14 @@ public class Reservation {
 
     public void setId(UUID id) {
         this.id = id;
+    }
+
+    public UUID getClientId() {
+        return clientId;
+    }
+
+    public void setClientId(UUID clientId) {
+        this.clientId = clientId;
     }
 
     public UUID getCompteId() {

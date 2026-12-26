@@ -12,15 +12,32 @@ paths:
       - Paiements
       summary: Annuler le paiement d'une reservation (idempotent)
       parameters:
-      - {name: reservationId, in: path, required: true, schema: {type: string, format: uuid}}
-      - {name: compteId, in: query, required: true, schema: {type: string, format: uuid}}
+      - name: reservationId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: compteId
+        in: query
+        required: true
+        schema:
+          type: string
+          format: uuid
       responses:
-        "200":
+        '200':
           description: reservationId, paiementId, remboursementId, statut
-        "400":
+        '400':
           description: compteId absent
-        "409":
+        '409':
           description: reservation payee par un autre compte
+        '401':
+          description: Jeton absent, expiré ou invalide
+        '403':
+          description: Rôle insuffisant ou ressource d’un autre client
+      description: 'Rôle : SERVICE.'
+      security:
+      - bearer: []
   /api/comptes:
     get:
       tags:
@@ -36,6 +53,13 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/Compte'
+        '401':
+          description: Jeton absent, expiré ou invalide
+        '403':
+          description: Rôle insuffisant ou ressource d’un autre client
+      description: 'Rôle : CLIENT (ses comptes), ADMIN.'
+      security:
+      - bearer: []
     post:
       tags:
       - Comptes
@@ -60,6 +84,13 @@ paths:
             text/plain:
               schema:
                 type: string
+        '401':
+          description: Jeton absent, expiré ou invalide
+        '403':
+          description: Rôle insuffisant ou ressource d’un autre client
+      description: 'Rôle : ADMIN.'
+      security:
+      - bearer: []
     put:
       tags:
       - Comptes
@@ -90,6 +121,13 @@ paths:
             text/plain:
               schema:
                 type: string
+        '401':
+          description: Jeton absent, expiré ou invalide
+        '403':
+          description: Rôle insuffisant ou ressource d’un autre client
+      description: 'Rôle : ADMIN.'
+      security:
+      - bearer: []
   /api/comptes/{id}:
     get:
       tags:
@@ -116,6 +154,13 @@ paths:
             text/plain:
               schema:
                 type: string
+        '401':
+          description: Jeton absent, expiré ou invalide
+        '403':
+          description: Rôle insuffisant ou ressource d’un autre client
+      description: 'Rôle : CLIENT (ses comptes), ADMIN.'
+      security:
+      - bearer: []
     delete:
       tags:
       - Comptes
@@ -131,6 +176,13 @@ paths:
       responses:
         '204':
           description: Supprimé (aussi si la ressource n’existait pas)
+        '401':
+          description: Jeton absent, expiré ou invalide
+        '403':
+          description: Rôle insuffisant ou ressource d’un autre client
+      description: 'Rôle : ADMIN.'
+      security:
+      - bearer: []
   /api/comptes/numero/{numero}:
     get:
       tags:
@@ -156,6 +208,13 @@ paths:
             text/plain:
               schema:
                 type: string
+        '401':
+          description: Jeton absent, expiré ou invalide
+        '403':
+          description: Rôle insuffisant ou ressource d’un autre client
+      description: 'Rôle : CLIENT (ses comptes), ADMIN.'
+      security:
+      - bearer: []
   /api/comptes/{id}/debiter:
     post:
       tags:
@@ -181,6 +240,13 @@ paths:
         schema:
           type: string
           maxLength: 100
+      - name: clientId
+        in: query
+        required: false
+        description: doit être le propriétaire du compte
+        schema:
+          type: string
+          format: uuid
       responses:
         '200':
           description: Succès
@@ -206,6 +272,13 @@ paths:
             text/plain:
               schema:
                 type: string
+        '401':
+          description: Jeton absent, expiré ou invalide
+        '403':
+          description: Rôle insuffisant ou ressource d’un autre client
+      description: 'Rôle : SERVICE.'
+      security:
+      - bearer: []
   /api/comptes/{id}/crediter:
     post:
       tags:
@@ -256,6 +329,13 @@ paths:
             text/plain:
               schema:
                 type: string
+        '401':
+          description: Jeton absent, expiré ou invalide
+        '403':
+          description: Rôle insuffisant ou ressource d’un autre client
+      description: 'Rôle : ADMIN.'
+      security:
+      - bearer: []
   /api/comptes/{id}/solde:
     get:
       tags:
@@ -274,6 +354,10 @@ paths:
             text/plain:
               schema:
                 type: string
+        '401':
+          description: Jeton absent, expiré ou invalide
+        '403':
+          description: Rôle insuffisant ou ressource d’un autre client
       parameters:
       - name: id
         in: path
@@ -286,6 +370,9 @@ paths:
         required: false
         schema:
           type: number
+      description: 'Rôle : CLIENT (ses comptes), ADMIN.'
+      security:
+      - bearer: []
   /api/paiements:
     get:
       tags:
@@ -300,6 +387,13 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/Paiement'
+        '401':
+          description: Jeton absent, expiré ou invalide
+        '403':
+          description: Rôle insuffisant ou ressource d’un autre client
+      description: 'Rôle : ADMIN.'
+      security:
+      - bearer: []
     post:
       tags:
       - Paiements
@@ -335,6 +429,10 @@ paths:
             text/plain:
               schema:
                 type: string
+        '401':
+          description: Jeton absent, expiré ou invalide
+        '403':
+          description: Rôle insuffisant ou ressource d’un autre client
       parameters:
       - name: Idempotency-Key
         in: header
@@ -348,6 +446,9 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/PaiementRequest'
+      description: 'Rôle : SERVICE.'
+      security:
+      - bearer: []
   /api/paiements/{id}:
     get:
       tags:
@@ -366,6 +467,10 @@ paths:
             text/plain:
               schema:
                 type: string
+        '401':
+          description: Jeton absent, expiré ou invalide
+        '403':
+          description: Rôle insuffisant ou ressource d’un autre client
       parameters:
       - name: id
         in: path
@@ -373,6 +478,9 @@ paths:
         schema:
           type: string
           format: uuid
+      description: 'Rôle : CLIENT (ses comptes), ADMIN.'
+      security:
+      - bearer: []
   /api/paiements/{id}/statut:
     get:
       tags:
@@ -391,6 +499,10 @@ paths:
             text/plain:
               schema:
                 type: string
+        '401':
+          description: Jeton absent, expiré ou invalide
+        '403':
+          description: Rôle insuffisant ou ressource d’un autre client
       parameters:
       - name: id
         in: path
@@ -398,6 +510,9 @@ paths:
         schema:
           type: string
           format: uuid
+      description: 'Rôle : CLIENT (ses comptes), ADMIN.'
+      security:
+      - bearer: []
   /api/paiements/compte/{compteId}:
     get:
       tags:
@@ -412,6 +527,10 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/Paiement'
+        '401':
+          description: Jeton absent, expiré ou invalide
+        '403':
+          description: Rôle insuffisant ou ressource d’un autre client
       parameters:
       - name: compteId
         in: path
@@ -419,6 +538,9 @@ paths:
         schema:
           type: string
           format: uuid
+      description: 'Rôle : CLIENT (ses comptes), ADMIN.'
+      security:
+      - bearer: []
   /api/paiements/reservation/{reservationId}:
     get:
       tags:
@@ -433,6 +555,10 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/Paiement'
+        '401':
+          description: Jeton absent, expiré ou invalide
+        '403':
+          description: Rôle insuffisant ou ressource d’un autre client
       parameters:
       - name: reservationId
         in: path
@@ -440,6 +566,9 @@ paths:
         schema:
           type: string
           format: uuid
+      description: 'Rôle : ADMIN.'
+      security:
+      - bearer: []
   /api/paiements/{id}/confirmer:
     post:
       tags:
@@ -464,6 +593,10 @@ paths:
             text/plain:
               schema:
                 type: string
+        '401':
+          description: Jeton absent, expiré ou invalide
+        '403':
+          description: Rôle insuffisant ou ressource d’un autre client
       parameters:
       - name: id
         in: path
@@ -471,6 +604,9 @@ paths:
         schema:
           type: string
           format: uuid
+      description: 'Rôle : ADMIN.'
+      security:
+      - bearer: []
   /api/paiements/{id}/refuser:
     post:
       tags:
@@ -495,6 +631,10 @@ paths:
             text/plain:
               schema:
                 type: string
+        '401':
+          description: Jeton absent, expiré ou invalide
+        '403':
+          description: Rôle insuffisant ou ressource d’un autre client
       parameters:
       - name: id
         in: path
@@ -502,6 +642,9 @@ paths:
         schema:
           type: string
           format: uuid
+      description: 'Rôle : ADMIN.'
+      security:
+      - bearer: []
   /api/paiements/{id}/remboursements:
     get:
       tags:
@@ -522,6 +665,10 @@ paths:
             text/plain:
               schema:
                 type: string
+        '401':
+          description: Jeton absent, expiré ou invalide
+        '403':
+          description: Rôle insuffisant ou ressource d’un autre client
       parameters:
       - name: id
         in: path
@@ -529,6 +676,9 @@ paths:
         schema:
           type: string
           format: uuid
+      description: 'Rôle : CLIENT (ses comptes), ADMIN.'
+      security:
+      - bearer: []
     post:
       tags:
       - Remboursements
@@ -564,6 +714,10 @@ paths:
             text/plain:
               schema:
                 type: string
+        '401':
+          description: Jeton absent, expiré ou invalide
+        '403':
+          description: Rôle insuffisant ou ressource d’un autre client
       parameters:
       - name: id
         in: path
@@ -583,6 +737,9 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/RemboursementRequest'
+      description: 'Rôle : ADMIN.'
+      security:
+      - bearer: []
   /api/paiements/{id}/remboursements/total:
     get:
       tags:
@@ -601,6 +758,10 @@ paths:
             text/plain:
               schema:
                 type: string
+        '401':
+          description: Jeton absent, expiré ou invalide
+        '403':
+          description: Rôle insuffisant ou ressource d’un autre client
       parameters:
       - name: id
         in: path
@@ -608,6 +769,9 @@ paths:
         schema:
           type: string
           format: uuid
+      description: 'Rôle : CLIENT (ses comptes), ADMIN.'
+      security:
+      - bearer: []
   /api/remboursements:
     get:
       tags:
@@ -622,6 +786,13 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/Remboursement'
+        '401':
+          description: Jeton absent, expiré ou invalide
+        '403':
+          description: Rôle insuffisant ou ressource d’un autre client
+      description: 'Rôle : ADMIN.'
+      security:
+      - bearer: []
   /api/remboursements/{id}:
     get:
       tags:
@@ -640,6 +811,10 @@ paths:
             text/plain:
               schema:
                 type: string
+        '401':
+          description: Jeton absent, expiré ou invalide
+        '403':
+          description: Rôle insuffisant ou ressource d’un autre client
       parameters:
       - name: id
         in: path
@@ -647,6 +822,9 @@ paths:
         schema:
           type: string
           format: uuid
+      description: 'Rôle : ADMIN.'
+      security:
+      - bearer: []
   /api/transactions:
     get:
       tags:
@@ -661,6 +839,10 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/Transaction'
+        '401':
+          description: Jeton absent, expiré ou invalide
+        '403':
+          description: Rôle insuffisant ou ressource d’un autre client
       parameters:
       - name: compteId
         in: query
@@ -674,6 +856,9 @@ paths:
         schema:
           type: string
           format: uuid
+      description: 'Rôle : CLIENT (ses comptes), ADMIN.'
+      security:
+      - bearer: []
   /api/transactions/{id}:
     get:
       tags:
@@ -692,6 +877,10 @@ paths:
             text/plain:
               schema:
                 type: string
+        '401':
+          description: Jeton absent, expiré ou invalide
+        '403':
+          description: Rôle insuffisant ou ressource d’un autre client
       parameters:
       - name: id
         in: path
@@ -699,6 +888,9 @@ paths:
         schema:
           type: string
           format: uuid
+      description: 'Rôle : ADMIN.'
+      security:
+      - bearer: []
 components:
   schemas:
     Compte:
@@ -715,6 +907,10 @@ components:
         solde:
           type: number
           minimum: 0
+        proprietaireId:
+          type: string
+          format: uuid
+          description: client propriétaire du compte
     PaiementRequest:
       type: object
       properties:
@@ -734,6 +930,10 @@ components:
           - SOLDE_COMPTE
         description:
           type: string
+        clientId:
+          type: string
+          format: uuid
+          description: client pour qui le service paie ; doit être propriétaire du compte
       required:
       - compteId
       - reservationId
@@ -865,6 +1065,12 @@ components:
           type: number
         suffisant:
           type: boolean
+  securitySchemes:
+    bearer:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: accessToken obtenu avec POST /api/auth/login (auth-service)
 tags:
 - name: Comptes
 - name: Paiements
