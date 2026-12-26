@@ -50,3 +50,8 @@ java scripts/Demo.java
 Pour la panne, arrêter `paiement-service`, puis lancer `java scripts/Demo.java panne`. Le résultat attendu est 503, avec le vol et l'hôtel libérés.
 
 Chaque exécution écrit son résultat dans `docs/preuves/`. Les tests automatisés se lancent dans un dossier de service avec `mvnw.cmd test`.
+
+## Variante : reservation-service
+
+`reservation-service` (port 8080) est une variante asynchrone du même orchestrateur : il répond 202, puis on suit la réservation avec un GET. La documentation et les preuves portent sur `tour-service`.
+
