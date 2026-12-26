@@ -54,7 +54,7 @@ sequenceDiagram
 | Pattern | Réglage | Rôle |
 |---|---|---|
 | Timeout | 2 s | ne jamais attendre indéfiniment un service |
-| Retry | 3 essais, attente croissante | absorber une coupure très courte |
+| Retry | 3 essais, attente croissante avec jitter | absorber une coupure très courte |
 | Circuit breaker | ouvert après 3 échecs, pendant 10 s | ne plus appeler un service en panne, puis faire un essai |
 | Isolation | un client et un circuit par service | une panne de l'hôtel ne bloque pas les appels au vol |
 
@@ -81,6 +81,26 @@ sequenceDiagram
 | `EN_COMPENSATION` | il reste des étapes à annuler |
 | `ANNULEE` | tout ce qui avait été fait est annulé |
 | `A_VERIFIER` | une étape au résultat inconnu demande une vérification humaine |
+
+## Correspondance avec le module SOA
+
+**MSA** : *Architectures en microservices, patrons de conception* (ch. 5, M. R. Haddad). **WS** : *Support de cours Web Services* v2.0, chapitre 4.
+
+| Pattern du cours | Référence | Dans `tour-service` |
+|---|---|---|
+| SAGA orchestrée | MSA p.3 | appliqué : `OrchestrateurTour` |
+| Database per service | MSA p.3 | appliqué : une base par service |
+| Communication synchrone requête/réponse | MSA p.2 | appliqué |
+| Timeout | MSA p.4, WS §4.3 | appliqué : 2 s |
+| Retry | MSA p.4, WS §4.4 | appliqué si la connexion échoue : attente croissante avec jitter |
+| Circuit breaker | MSA p.4, WS §4.4 | appliqué : classe `Disjoncteur` (sans MicroProfile Fault Tolerance) |
+| Bulkhead | MSA p.5 | partiel : un client et un circuit par service, sans limite de concurrence |
+| Idempotency-Key | WS §4.6 | partiel : à l’entrée de `tour-service` seulement |
+| Traitement différé, 202 Accepted | WS §4.7 | partiel : réservation ou annulation non terminée |
+| Fallback | MSA p.5 | non implémenté (`A_VERIFIER` évite seulement d’annoncer un faux succès) |
+| Health check | MSA p.5 | appliqué : `/q/health` |
+| Rate limiting | MSA p.5 | non implémenté |
+| Chorégraphie, Transactional outbox, Inbox | MSA p.3-4 | non utilisés : aucun broker de messages |
 
 ## Limites connues
 
