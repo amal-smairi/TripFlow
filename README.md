@@ -8,7 +8,7 @@ Quatre microservices Quarkus. `tour-service` réserve un tour complet (vol + hô
 
 | Service | Port | Rôle | Swagger | OpenAPI |
 |---|---|---|---|---|
-| `paiement-service` | 8081 | comptes, débit, crédit | http://localhost:8081/q/swagger-ui | [paiement-service.yaml](docs/openapi/paiement-service.yaml) |
+| `paiement-service` | 8081 | comptes, paiements, transactions, remboursements | http://localhost:8081/q/swagger-ui | [paiement-service.yaml](docs/openapi/paiement-service.yaml) |
 | `hotel-service` | 8082 | chambres (V1 et V2) | http://localhost:8082/q/swagger-ui | [hotel-service.yaml](docs/openapi/hotel-service.yaml) |
 | `vol-service` | 8083 | vols (V1 et V2) | http://localhost:8083/q/swagger-ui | [vol-service.yaml](docs/openapi/vol-service.yaml) |
 | `tour-service` | 8084 | orchestration de la réservation | http://localhost:8084/q/swagger-ui | [tour-service.yaml](docs/openapi/tour-service.yaml) |

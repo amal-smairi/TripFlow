@@ -30,15 +30,16 @@
 | Code | Signification dans le projet |
 |---|---|
 | 200 OK | lecture, modification ou action réussie |
-| 201 Created | création en V2, avec l'en-tête `Location` |
+| 201 Created | création en V2, paiement ou remboursement créé, avec l'en-tête `Location` |
 | 204 No Content | suppression, sans corps de réponse |
 | 400 Bad Request | données invalides, plus de place, solde insuffisant |
 | 404 Not Found | identifiant ou numéro inconnu |
+| 409 Conflict | clé d'idempotence réutilisée pour une autre demande, paiement déjà actif, statut incompatible |
 
 ## Améliorations possibles
 
 - **Refus métier en 409.** « Plus de place » et « solde insuffisant » renvoient 400 ; 409 Conflict distinguerait mieux ces refus d'une donnée mal formée.
-- **V2 du paiement.** Elle renverrait 201 à la création, comme l'hôtel et le vol.
-- **Accès simultanés.** `reserver` et `debiter` lisent puis écrivent sans verrou. Un champ `@Version` (verrou optimiste) éviterait que deux clients prennent la dernière place.
+- **V2 des comptes.** Elle renverrait 201 à la création d'un compte, comme l'hôtel et le vol.
+- **Accès simultanés.** `reserver` lit puis écrit sans verrou. Un champ `@Version` (verrou optimiste) éviterait que deux clients prennent la dernière place.
 
 [Retour au README](../README.md)

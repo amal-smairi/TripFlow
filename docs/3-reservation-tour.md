@@ -58,7 +58,7 @@ sequenceDiagram
 | Circuit breaker | ouvert après 3 échecs, pendant 10 s | ne plus appeler un service en panne, puis faire un essai |
 | Isolation | un client et un circuit par service | une panne de l'hôtel ne bloque pas les appels au vol |
 
-**Le retry est volontairement limité.** `reserver` et `debiter` ne sont pas idempotents. On réessaie donc seulement si la connexion n'a pas pu s'ouvrir, car on est alors sûr que rien n'a été exécuté. Après un timeout de réponse, réessayer pourrait débiter deux fois.
+**Le retry est volontairement limité.** `reserver` n'est pas idempotent, et `tour-service` n'envoie pas de clé d'idempotence à `debiter`. On réessaie donc seulement si la connexion n'a pas pu s'ouvrir, car on est alors sûr que rien n'a été exécuté. Après un timeout de réponse, réessayer pourrait débiter deux fois.
 
 | Réponse du service | Ce que l'on sait | Réaction | Code renvoyé |
 |---|---|---|---|
@@ -95,7 +95,7 @@ sequenceDiagram
 | Retry | MSA p.4, WS §4.4 | appliqué si la connexion échoue : attente croissante avec jitter |
 | Circuit breaker | MSA p.4, WS §4.4 | appliqué : classe `Disjoncteur` (sans MicroProfile Fault Tolerance) |
 | Bulkhead | MSA p.5 | partiel : un client et un circuit par service, sans limite de concurrence |
-| Idempotency-Key | WS §4.6 | partiel : à l’entrée de `tour-service` seulement |
+| Idempotency-Key | WS §4.6 | partiel : à l’entrée de `tour-service` et dans `paiement-service`, non transmise entre les deux |
 | Traitement différé, 202 Accepted | WS §4.7 | partiel : réservation ou annulation non terminée |
 | Fallback | MSA p.5 | non implémenté (`A_VERIFIER` évite seulement d’annoncer un faux succès) |
 | Health check | MSA p.5 | appliqué : `/q/health` |
@@ -104,7 +104,7 @@ sequenceDiagram
 
 ## Limites connues
 
-- **Résultat inconnu.** `A_VERIFIER` existe parce que les trois services n'acceptent pas de clé d'idempotence. S'ils l'acceptaient, l'orchestrateur pourrait réessayer sans risque.
+- **Résultat inconnu.** `A_VERIFIER` existe parce que les services vol et hôtel n'acceptent pas de clé d'idempotence. `paiement-service` l'accepte, mais l'orchestrateur ne l'envoie pas encore. Avec une clé sur chaque appel, il pourrait réessayer sans risque.
 - **Une seule instance.** Le verrou est en mémoire : plusieurs instances de `tour-service` demanderaient un verrou en base.
 - **Montant fourni par le client.** Les services vol et hôtel ne gèrent pas encore de prix.
 

@@ -12,8 +12,26 @@ Les APIs échangent du JSON. Les identifiants sont des UUID générés par le se
 | POST | `/api/comptes` | créer | 200, 400 |
 | PUT | `/api/comptes` | modifier | 200, 400, 404 |
 | DELETE | `/api/comptes/{id}` | supprimer | 204 |
-| POST | `/api/comptes/{id}/debiter?montant=` | débiter | 200, 400, 404 |
-| POST | `/api/comptes/{id}/crediter?montant=` | créditer, rembourser | 200, 400, 404 |
+| POST | `/api/comptes/{id}/debiter?montant=` | débiter | 200, 400, 404, 409 |
+| POST | `/api/comptes/{id}/crediter?montant=` | créditer (compensation) | 200, 400, 404, 409 |
+| GET | `/api/comptes/{id}/solde?montant=` | vérifier le solde | 200, 404 |
+| POST | `/api/paiements` | créer un paiement | 201, 200, 400, 404, 409 |
+| GET | `/api/paiements` | lister les paiements | 200 |
+| GET | `/api/paiements/{id}` | lire un paiement | 200, 404 |
+| GET | `/api/paiements/{id}/statut` | lire le statut | 200, 404 |
+| GET | `/api/paiements/compte/{compteId}` | paiements d’un compte | 200 |
+| GET | `/api/paiements/reservation/{reservationId}` | paiements d’une réservation | 200 |
+| POST | `/api/paiements/{id}/confirmer` | confirmer un virement | 200, 404, 409 |
+| POST | `/api/paiements/{id}/refuser` | refuser un virement | 200, 404, 409 |
+| POST | `/api/paiements/{id}/remboursements` | rembourser | 201, 200, 400, 404, 409 |
+| GET | `/api/paiements/{id}/remboursements` | remboursements d’un paiement | 200, 404 |
+| GET | `/api/paiements/{id}/remboursements/total` | total remboursé | 200, 404 |
+| GET | `/api/remboursements` | lister les remboursements | 200 |
+| GET | `/api/remboursements/{id}` | lire un remboursement | 200, 404 |
+| GET | `/api/transactions` | historique (filtres `compteId`, `paiementId`) | 200 |
+| GET | `/api/transactions/{id}` | lire une transaction | 200, 404 |
+
+`Idempotency-Key` est obligatoire pour créer un paiement ou un remboursement, et facultative pour `debiter` et `crediter`. Un paiement par solde insuffisant est créé (201) avec le statut `REFUSE`.
 
 ## hotel-service (port 8082) et vol-service (port 8083)
 
