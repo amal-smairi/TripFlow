@@ -64,7 +64,8 @@ public class ClientResilient {
                 return;
             } catch (ConnectException | HttpConnectTimeoutException e) {
                 disjoncteur.echec();
-                attendre(attenteMs * essai);
+                // jitter : evite que plusieurs clients reessaient en meme temps
+                attendre(attenteMs * essai + java.util.concurrent.ThreadLocalRandom.current().nextLong(100));
             } catch (IOException e) {
                 disjoncteur.echec();
                 throw new ResultatIncertainException("service " + nom + " : pas de reponse apres l'envoi");
