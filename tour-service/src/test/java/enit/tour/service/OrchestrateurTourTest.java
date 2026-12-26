@@ -136,9 +136,22 @@ public class OrchestrateurTourTest {
     public void paiementSansReponseDemandeUneVerification() {
         services.pannes.put("+PAIEMENT", new ResultatIncertainException("timeout"));
         ReservationTour r = reserver();
-        assertEquals(StatutTour.A_VERIFIER, r.getStatut());
-        assertEquals(EtatEtape.INCERTAINE, r.getEtatPaiement());
-        assertEquals(List.of("+VOL", "+HOTEL", "+PAIEMENT", "-HOTEL", "-VOL"), services.appels);
+        assertEquals(StatutTour.ANNULEE, r.getStatut());
+        assertEquals(EtatEtape.ANNULEE, r.getEtatPaiement());
+        assertEquals(List.of("+VOL", "+HOTEL", "+PAIEMENT", "-PAIEMENT", "-HOTEL", "-VOL"), services.appels);
+    }
+
+    @Test
+    public void annulationDuPaiementRejoueeJusquaConvergence() {
+        services.pannes.put("+PAIEMENT", new ResultatIncertainException("timeout"));
+        services.pannes.put("-PAIEMENT", new ServiceIndisponibleException("paiement arrete"));
+        ReservationTour r = reserver();
+        assertEquals(StatutTour.EN_COMPENSATION, r.getStatut());
+        assertEquals(EtatEtape.A_ANNULER, r.getEtatPaiement());
+
+        services.pannes.clear();
+        orchestrateur.reprendre();
+        assertEquals(StatutTour.ANNULEE, r.getStatut());
     }
 
     @Test

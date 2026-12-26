@@ -160,6 +160,10 @@ components:
         chambreId: *id005
         compteId: *id005
         montant: *id006
+        paiementId: *id005
+        remboursementId: *id005
+        paiementConfirme:
+          type: boolean
         statut:
           type: string
           enum:
@@ -176,6 +180,7 @@ components:
           - FAITE
           - REFUSEE
           - ANNULATION_EN_COURS
+          - A_ANNULER
           - ANNULEE
           - INCERTAINE
         etatHotel: *id007

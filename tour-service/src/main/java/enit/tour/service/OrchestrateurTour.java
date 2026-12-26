@@ -127,6 +127,9 @@ public class OrchestrateurTour {
             try {
                 services.executer(etape, r);
                 r.changerEtat(etape, EtatEtape.FAITE);
+                if (etape == Etape.PAIEMENT) {
+                    r.setPaiementConfirme(true);
+                }
                 repo.save(r);
             } catch (RefusMetierException e) {
                 echouer(r, etape, EtatEtape.REFUSEE, CauseEchec.REFUS_METIER, e);
@@ -157,7 +160,11 @@ public class OrchestrateurTour {
         Etape[] etapes = Etape.values();
         for (int i = etapes.length - 1; i >= 0; i--) {
             Etape etape = etapes[i];
-            if (r.etat(etape) != EtatEtape.FAITE) {
+            EtatEtape avant = r.etat(etape);
+            // le paiement est aussi annule si son resultat est inconnu : paiement-service sait trancher
+            boolean paiement = etape == Etape.PAIEMENT;
+            if (avant != EtatEtape.FAITE
+                    && !(paiement && (avant == EtatEtape.INCERTAINE || avant == EtatEtape.A_ANNULER))) {
                 continue;
             }
             r.changerEtat(etape, EtatEtape.ANNULATION_EN_COURS);
@@ -166,15 +173,18 @@ public class OrchestrateurTour {
                 services.compenser(etape, r);
                 r.changerEtat(etape, EtatEtape.ANNULEE);
             } catch (ServiceIndisponibleException e) {
-                // rien n'a ete fait : l'etape reste a annuler, reprendre() reessaiera
-                r.changerEtat(etape, EtatEtape.FAITE);
-            } catch (RefusMetierException | ResultatIncertainException e) {
+                // rien n'a ete fait : reprendre() reessaiera
+                r.changerEtat(etape, paiement ? EtatEtape.A_ANNULER : EtatEtape.FAITE);
+            } catch (ResultatIncertainException e) {
+                r.changerEtat(etape, paiement ? EtatEtape.A_ANNULER : EtatEtape.INCERTAINE);
+            } catch (RefusMetierException e) {
                 r.changerEtat(etape, EtatEtape.INCERTAINE);
+                r.setMotif(e.getMessage());
             }
             repo.save(r);
         }
 
-        if (!r.contient(EtatEtape.FAITE)) {
+        if (!r.contient(EtatEtape.FAITE) && !r.contient(EtatEtape.A_ANNULER)) {
             r.setStatut(r.contient(EtatEtape.INCERTAINE) ? StatutTour.A_VERIFIER : StatutTour.ANNULEE);
             repo.save(r);
         }
@@ -200,7 +210,9 @@ public class OrchestrateurTour {
     private void marquerIncertaines(ReservationTour r) {
         for (Etape etape : Etape.values()) {
             EtatEtape etat = r.etat(etape);
-            if (etat == EtatEtape.EN_COURS || etat == EtatEtape.ANNULATION_EN_COURS) {
+            if (etape == Etape.PAIEMENT && etat == EtatEtape.ANNULATION_EN_COURS) {
+                r.changerEtat(etape, EtatEtape.A_ANNULER);
+            } else if (etat == EtatEtape.EN_COURS || etat == EtatEtape.ANNULATION_EN_COURS) {
                 r.changerEtat(etape, EtatEtape.INCERTAINE);
             }
         }

@@ -7,7 +7,7 @@ flowchart LR
   C[Client] --> T["tour-service :8084<br/>orchestrateur + journal H2"]
   T -->|1. reserver / liberer| V["vol-service :8083"]
   T -->|2. reserver / liberer| H["hotel-service :8082"]
-  T -->|3. debiter / crediter| P["paiement-service :8081"]
+  T -->|3. payer / annuler| P["paiement-service :8081"]
 ```
 
 ## Orchestration : le pattern Saga
@@ -18,7 +18,7 @@ Chaque service a sa propre base, donc une transaction unique sur les trois est i
 |---|---|---|---|
 | 1 | Vol | `reserver` | `liberer` |
 | 2 | Hôtel | `reserver` | `liberer` |
-| 3 | Paiement | `debiter` | `crediter` |
+| 3 | Paiement | `POST /api/paiements` | `POST /api/paiements/reservation/{id}/annulation` |
 
 - **Orchestration plutôt que chorégraphie.** La classe `OrchestrateurTour` dirige tout : l'ordre des étapes se lit à un seul endroit et l'état de chaque réservation est visible.
 - **Paiement en dernier.** Le client n'est débité que si le vol et l'hôtel sont réservés.
@@ -37,12 +37,12 @@ sequenceDiagram
   V-->>T: 200
   T->>H: reserver
   H-->>T: 200
-  T->>P: debiter
+  T->>P: POST /api/paiements
   alt paiement accepté
     P-->>T: 200
     T-->>C: 201 CONFIRMEE
   else solde insuffisant
-    P-->>T: 400
+    P-->>T: 201 REFUSE
     T->>H: liberer
     T->>V: liberer
     T-->>C: 409 ANNULEE
@@ -58,7 +58,9 @@ sequenceDiagram
 | Circuit breaker | ouvert après 3 échecs, pendant 10 s | ne plus appeler un service en panne, puis faire un essai |
 | Isolation | un client et un circuit par service | une panne de l'hôtel ne bloque pas les appels au vol |
 
-**Le retry est volontairement limité.** `reserver` n'est pas idempotent, et `tour-service` n'envoie pas de clé d'idempotence à `debiter`. On réessaie donc seulement si la connexion n'a pas pu s'ouvrir, car on est alors sûr que rien n'a été exécuté. Après un timeout de réponse, réessayer pourrait débiter deux fois.
+**Retry selon l'idempotence.** `reserver` (vol, hôtel) n'est réessayé que si la connexion n'a pas pu s'ouvrir. Le paiement et son annulation sont idempotents : ils sont aussi réessayés après un timeout ou un 5xx.
+
+**Traçabilité.** La réservation enregistre `paiementId` et `remboursementId` ; le paiement enregistre `reservationId`. Un paiement au résultat inconnu est annulé par `reservationId`, et un paiement arrivant en retard est alors refusé. Tant que l'annulation n'est pas obtenue, l'étape reste `A_ANNULER`.
 
 | Réponse du service | Ce que l'on sait | Réaction | Code renvoyé |
 |---|---|---|---|
@@ -95,7 +97,7 @@ sequenceDiagram
 | Retry | MSA p.4, WS §4.4 | appliqué si la connexion échoue : attente croissante avec jitter |
 | Circuit breaker | MSA p.4, WS §4.4 | appliqué : classe `Disjoncteur` (sans MicroProfile Fault Tolerance) |
 | Bulkhead | MSA p.5 | partiel : un client et un circuit par service, sans limite de concurrence |
-| Idempotency-Key | WS §4.6 | partiel : à l’entrée de `tour-service` et dans `paiement-service`, non transmise entre les deux |
+| Idempotency-Key | WS §4.6 | partiel : à l’entrée de `tour-service` seulement |
 | Traitement différé, 202 Accepted | WS §4.7 | partiel : réservation ou annulation non terminée |
 | Fallback | MSA p.5 | non implémenté (`A_VERIFIER` évite seulement d’annoncer un faux succès) |
 | Health check | MSA p.5 | appliqué : `/q/health` |
@@ -104,7 +106,7 @@ sequenceDiagram
 
 ## Limites connues
 
-- **Résultat inconnu.** `A_VERIFIER` existe parce que les services vol et hôtel n'acceptent pas de clé d'idempotence. `paiement-service` l'accepte, mais l'orchestrateur ne l'envoie pas encore. Avec une clé sur chaque appel, il pourrait réessayer sans risque.
+- **Résultat inconnu.** `A_VERIFIER` existe encore parce que les services vol et hôtel n'acceptent pas de clé d'idempotence. S'ils l'acceptaient, l'orchestrateur pourrait réessayer sans risque.
 - **Une seule instance.** Le verrou est en mémoire : plusieurs instances de `tour-service` demanderaient un verrou en base.
 - **Montant fourni par le client.** Les services vol et hôtel ne gèrent pas encore de prix.
 

@@ -41,38 +41,68 @@ public class ClientResilient {
                 .build();
     }
 
-    /**
-     * Les operations appelees (reserver, debiter...) ne sont pas idempotentes : on ne reessaie
-     * donc QUE si la connexion n'a pas pu s'ouvrir. Reessayer apres un timeout de reponse
-     * pourrait reserver ou debiter deux fois.
-     */
+    /** Operation NON idempotente (vol, hotel) : on ne reessaie que si la connexion n'a pas pu s'ouvrir. */
     public void post(String chemin)
             throws RefusMetierException, ServiceIndisponibleException, ResultatIncertainException {
-        HttpRequest requete = HttpRequest.newBuilder(URI.create(url + chemin))
+        envoyer(chemin, null, null, false);
+    }
+
+    /**
+     * Operation idempotente (paiement) : la rejouer ne change rien, on reessaie donc aussi apres un
+     * timeout ou une erreur 5xx. Renvoie le corps de la reponse.
+     */
+    public String postIdempotent(String chemin, String corps, String cle)
+            throws RefusMetierException, ServiceIndisponibleException, ResultatIncertainException {
+        return envoyer(chemin, corps, cle, true);
+    }
+
+    private String envoyer(String chemin, String corps, String cle, boolean idempotent)
+            throws RefusMetierException, ServiceIndisponibleException, ResultatIncertainException {
+        HttpRequest.Builder b = HttpRequest.newBuilder(URI.create(url + chemin))
                 .timeout(Duration.ofMillis(timeoutMs))
                 .header("Content-Type", "application/json")
-                .POST(HttpRequest.BodyPublishers.noBody())
-                .build();
+                .POST(corps == null ? HttpRequest.BodyPublishers.noBody()
+                        : HttpRequest.BodyPublishers.ofString(corps));
+        if (cle != null) {
+            b.header("Idempotency-Key", cle);
+        }
+        HttpRequest requete = b.build();
 
+        // non null des qu'une requete est partie sans reponse : on ne peut plus affirmer "rien n'a ete fait"
+        ResultatIncertainException incertain = null;
         for (int essai = 1; essai <= tentatives; essai++) {
             if (!disjoncteur.autorise()) {
+                if (incertain != null) {
+                    throw incertain;
+                }
                 throw new ServiceIndisponibleException("service " + nom + " indisponible (circuit ouvert)");
             }
             try {
                 HttpResponse<String> reponse = http.send(requete, HttpResponse.BodyHandlers.ofString());
                 verifier(reponse);
-                return;
+                return reponse.body();
             } catch (ConnectException | HttpConnectTimeoutException e) {
                 disjoncteur.echec();
-                // jitter : evite que plusieurs clients reessaient en meme temps
-                attendre(attenteMs * essai + java.util.concurrent.ThreadLocalRandom.current().nextLong(100));
             } catch (IOException e) {
                 disjoncteur.echec();
-                throw new ResultatIncertainException("service " + nom + " : pas de reponse apres l'envoi");
+                incertain = new ResultatIncertainException("service " + nom + " : pas de reponse apres l'envoi");
+                if (!idempotent) {
+                    throw incertain;
+                }
+            } catch (ResultatIncertainException e) {
+                incertain = e;
+                if (!idempotent) {
+                    throw e;
+                }
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
                 throw new ResultatIncertainException("service " + nom + " : appel interrompu");
             }
+            // jitter : evite que plusieurs clients reessaient en meme temps
+            attendre(attenteMs * essai + java.util.concurrent.ThreadLocalRandom.current().nextLong(100));
+        }
+        if (incertain != null) {
+            throw incertain;
         }
         throw new ServiceIndisponibleException("service " + nom + " injoignable");
     }

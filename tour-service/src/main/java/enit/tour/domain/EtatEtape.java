@@ -11,6 +11,8 @@ public enum EtatEtape {
     /** annulation en cours : notee AVANT l'appel */
     ANNULATION_EN_COURS,
     ANNULEE,
+    /** paiement seulement : annulation pas encore obtenue, a rejouer (elle est idempotente) */
+    A_ANNULER,
     /** appel parti mais sans reponse exploitable : on ne sait pas s'il a ete execute */
     INCERTAINE
 }

@@ -2,6 +2,7 @@ package enit.tour.client;
 
 import javax.annotation.PostConstruct;
 import javax.enterprise.context.ApplicationScoped;
+import javax.json.Json;
 
 import org.eclipse.microprofile.config.inject.ConfigProperty;
 
@@ -58,7 +59,7 @@ public class ServicesDistants {
                 hotel.post("/" + r.getChambreId() + "/reserver");
                 break;
             default:
-                paiement.post("/" + r.getCompteId() + "/debiter?montant=" + r.getMontant().toPlainString());
+                payer(r);
         }
     }
 
@@ -72,7 +73,46 @@ public class ServicesDistants {
                 hotel.post("/" + r.getChambreId() + "/liberer");
                 break;
             default:
-                paiement.post("/" + r.getCompteId() + "/crediter?montant=" + r.getMontant().toPlainString());
+                annulerPaiement(r);
+        }
+    }
+
+    private void payer(ReservationTour r)
+            throws RefusMetierException, ServiceIndisponibleException, ResultatIncertainException {
+        String corps = Json.createObjectBuilder()
+                .add("compteId", r.getCompteId().toString())
+                .add("reservationId", r.getId().toString())
+                .add("montant", r.getMontant())
+                .add("methodePaiement", "SOLDE_COMPTE")
+                .add("description", "reservation de tour " + r.getId())
+                .build().toString();
+        ReponsePaiement p = lire(paiement.postIdempotent("", corps, "paiement-" + r.getId()), "id");
+        r.setPaiementId(p.paiementId);
+        // un solde insuffisant donne 201 avec le statut REFUSE : le code HTTP ne suffit pas
+        if (!"REUSSI".equals(p.statut)) {
+            throw new RefusMetierException("paiement : " + p.statut + " (solde insuffisant ?)");
+        }
+    }
+
+    private void annulerPaiement(ReservationTour r)
+            throws RefusMetierException, ServiceIndisponibleException, ResultatIncertainException {
+        String chemin = "/reservation/" + r.getId() + "/annulation?compteId=" + r.getCompteId();
+        ReponsePaiement p = lire(paiement.postIdempotent(chemin, null, null), "paiementId");
+        // paiement confirme (ou ancienne reservation) mais inconnu : ne pas annoncer un remboursement
+        if (p.paiementId == null && !r.paiementJamaisConfirme()) {
+            throw new RefusMetierException("paiement : aucun paiement trouve, remboursement a verifier");
+        }
+        if (p.paiementId != null) {
+            r.setPaiementId(p.paiementId);
+        }
+        r.setRemboursementId(p.remboursementId);
+    }
+
+    private ReponsePaiement lire(String json, String champId) throws ResultatIncertainException {
+        try {
+            return ReponsePaiement.lire(json, champId);
+        } catch (RuntimeException e) {
+            throw new ResultatIncertainException("paiement : reponse illisible");
         }
     }
 }

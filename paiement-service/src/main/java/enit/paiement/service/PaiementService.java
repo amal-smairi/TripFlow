@@ -12,6 +12,7 @@ import enit.paiement.domain.*;
 import enit.paiement.exceptions.*;
 import enit.paiement.repository.CompteRepository;
 import enit.paiement.repository.PaiementRepository;
+import enit.paiement.repository.ReservationAnnuleeRepository;
 import enit.paiement.repository.TransactionRepository;
 
 /**
@@ -25,6 +26,8 @@ public class PaiementService {
     PaiementRepository paiements;
     @Inject
     CompteRepository comptes;
+    @Inject
+    ReservationAnnuleeRepository annulations;
     @Inject
     TransactionRepository transactions;
     @Inject
@@ -52,6 +55,9 @@ public class PaiementService {
         RequeteIdempotente deja = idempotence.dejaExecutee(cle, empreinte);
         if (deja != null) {
             return new Resultat<>(findById(deja.getRessourceId()), false);
+        }
+        if (annulations.existe(reservationId)) {
+            throw new ConflitException("reservation annulee : paiement refuse");
         }
         if (paiements.reservationActive(reservationId)) {
             throw new ConflitException("un paiement existe deja pour cette reservation");

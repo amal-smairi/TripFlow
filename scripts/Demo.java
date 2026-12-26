@@ -53,6 +53,10 @@ public class Demo {
             scenario("5. Annulation par le client : tout est rendu",
                     appel("POST", TOUR + "/" + champ(premiere.body(), "id") + "/annuler", null, null),
                     200, "ANNULEE", 5, 5, 1000.0);
+            ecrire("");
+            ecrire("## Trace du paiement de la reservation 1");
+            ecrire(appel("GET", "http://localhost:8081/api/paiements/reservation/"
+                    + champ(premiere.body(), "id"), null, null).body());
         }
         ecrire("");
         ecrire(echecs == 0 ? "**Resultat : tous les scenarios sont conformes.**"

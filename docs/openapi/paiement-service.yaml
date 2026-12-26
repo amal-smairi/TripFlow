@@ -6,6 +6,21 @@ info:
 servers:
 - url: http://localhost:8081
 paths:
+  /api/paiements/reservation/{reservationId}/annulation:
+    post:
+      tags:
+      - Paiements
+      summary: Annuler le paiement d'une reservation (idempotent)
+      parameters:
+      - {name: reservationId, in: path, required: true, schema: {type: string, format: uuid}}
+      - {name: compteId, in: query, required: true, schema: {type: string, format: uuid}}
+      responses:
+        "200":
+          description: reservationId, paiementId, remboursementId, statut
+        "400":
+          description: compteId absent
+        "409":
+          description: reservation payee par un autre compte
   /api/comptes:
     get:
       tags:

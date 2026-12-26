@@ -25,6 +25,11 @@ public class ReservationTour {
     private UUID chambreId;
     private UUID compteId;
     private BigDecimal montant;
+    /** tracabilite avec paiement-service (reservationId cote paiement = id) */
+    private UUID paiementId;
+    private UUID remboursementId;
+    /** vrai des que paiement-service a repondu REUSSI */
+    private Boolean paiementConfirme = false;
 
     @Enumerated(EnumType.STRING)
     private StatutTour statut = StatutTour.EN_COURS;
@@ -117,6 +122,35 @@ public class ReservationTour {
 
     public void setMontant(BigDecimal montant) {
         this.montant = montant;
+    }
+
+    public UUID getPaiementId() {
+        return paiementId;
+    }
+
+    public void setPaiementId(UUID paiementId) {
+        this.paiementId = paiementId;
+    }
+
+    public UUID getRemboursementId() {
+        return remboursementId;
+    }
+
+    public void setRemboursementId(UUID remboursementId) {
+        this.remboursementId = remboursementId;
+    }
+
+    public boolean isPaiementConfirme() {
+        return Boolean.TRUE.equals(paiementConfirme);
+    }
+
+    public void setPaiementConfirme(boolean paiementConfirme) {
+        this.paiementConfirme = paiementConfirme;
+    }
+
+    /** false seulement si on sait qu'aucun REUSSI n'a ete recu (null : reservation anterieure a l'integration) */
+    public boolean paiementJamaisConfirme() {
+        return Boolean.FALSE.equals(paiementConfirme);
     }
 
     public StatutTour getStatut() {

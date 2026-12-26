@@ -13,6 +13,7 @@ import javax.ws.rs.POST;
 import javax.ws.rs.Path;
 import javax.ws.rs.PathParam;
 import javax.ws.rs.Produces;
+import javax.ws.rs.QueryParam;
 import javax.ws.rs.core.MediaType;
 import javax.ws.rs.core.Response;
 
@@ -23,6 +24,7 @@ import enit.paiement.api.dto.*;
 import enit.paiement.domain.Paiement;
 import enit.paiement.domain.Remboursement;
 import enit.paiement.exceptions.*;
+import enit.paiement.service.AnnulationService;
 import enit.paiement.service.PaiementService;
 import enit.paiement.service.RemboursementService;
 import enit.paiement.service.Resultat;
@@ -37,6 +39,8 @@ public class PaiementResource {
     PaiementService service;
     @Inject
     RemboursementService remboursements;
+    @Inject
+    AnnulationService annulations;
 
     @POST
     @Operation(summary = "Creer un paiement", description = "Idempotency-Key obligatoire. "
@@ -90,6 +94,17 @@ public class PaiementResource {
     @Operation(summary = "Lister les paiements d'une reservation")
     public List<PaiementResponse> findByReservation(@PathParam("reservationId") UUID reservationId) {
         return convertir(service.findByReservation(reservationId));
+    }
+
+    @POST
+    @Path("/reservation/{reservationId}/annulation")
+    @Consumes(MediaType.WILDCARD)
+    @Operation(summary = "Annuler le paiement d'une reservation", description = "Rembourse un paiement REUSSI, "
+            + "refuse un virement EN_ATTENTE et bloque tout paiement tardif. Rejouable.")
+    public AnnulationResponse annuler(@PathParam("reservationId") UUID reservationId,
+            @QueryParam("compteId") UUID compteId)
+            throws EntityNotFoundException, InvalidOperationException, ConflitException {
+        return annulations.annuler(reservationId, compteId);
     }
 
     @POST
