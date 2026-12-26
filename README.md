@@ -1,5 +1,9 @@
 # TripFlow : réservation de tours
 
+**Groupe** : Amal Smairi, Eya Lakhal, Maysa Khalsi, Mohamed Ali Besbes, Mariem Yaakoubi
+
+Dépôt : https://github.com/amal-smairi/TripFlow
+
 Quatre microservices Quarkus. `tour-service` réserve un tour complet (vol + hôtel + paiement) et annule tout si une étape échoue.
 
 | Service | Port | Rôle | Swagger | OpenAPI |
@@ -14,6 +18,8 @@ Quatre microservices Quarkus. `tour-service` réserve un tour complet (vol + hô
 1. [APIs des microservices](docs/1-apis.md)
 2. [Bonnes pratiques, patterns et codes HTTP](docs/2-bonnes-pratiques.md)
 3. [Réservation de tour : saga, pannes et cohérence](docs/3-reservation-tour.md)
+4. Preuves d’exécution : [scénarios normaux](docs/preuves/demo.md), [paiement arrêté](docs/preuves/demo-panne.md)
+5. [Mise en marche](#lancer-le-projet)
 
 ## Lancer le projet
 
@@ -54,4 +60,3 @@ Chaque exécution écrit son résultat dans `docs/preuves/`. Les tests automatis
 ## Variante : reservation-service
 
 `reservation-service` (port 8080) est une variante asynchrone du même orchestrateur : il répond 202, puis on suit la réservation avec un GET. La documentation et les preuves portent sur `tour-service`.
-
