@@ -24,7 +24,9 @@ import enit.vol.service.VolService;
 
 @Path("/api/vols")
 @Produces(MediaType.APPLICATION_JSON)
+
 @Consumes(MediaType.APPLICATION_JSON)
+
 @RolesAllowed("ADMIN") // sauf la lecture (publique) et reserver/liberer (saga)
 @SecurityRequirement(name = "SecurityScheme")
 public class VolResource {
@@ -70,7 +72,9 @@ public class VolResource {
         return service.reserver(id);
     }
 
+
     @POST
+    
     @Path("/{id}/liberer")
     @RolesAllowed("SERVICE")
     public Vol liberer(@PathParam("id") UUID id)
