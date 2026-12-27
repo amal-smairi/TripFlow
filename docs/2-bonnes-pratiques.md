@@ -23,6 +23,7 @@
 | Injection de dépendances | `@Inject`, `@ApplicationScoped` | des classes découplées |
 | Exception Mapper | `exceptionsmappers` | traduire une exception métier en code HTTP à un seul endroit |
 | Base par service | une base H2 par microservice | aucun service ne lit la base d'un autre |
+| Fournisseur d'identité, jetons signés | `auth-service`, JWT RS256 | chaque service vérifie un jeton sans appeler `auth-service` à chaque requête |
 | Opérations inverses | `reserver`/`liberer`, `debiter`/`crediter` | rendre la compensation possible |
 
 ## Codes HTTP
@@ -33,8 +34,11 @@
 | 201 Created | création en V2, paiement ou remboursement créé, avec l'en-tête `Location` |
 | 204 No Content | suppression, sans corps de réponse |
 | 400 Bad Request | données invalides, plus de place, solde insuffisant |
+| 401 Unauthorized | jeton absent, expiré ou invalide ; identifiants incorrects |
+| 403 Forbidden | rôle insuffisant, ou ressource d'un autre client |
 | 404 Not Found | identifiant ou numéro inconnu |
 | 409 Conflict | clé d'idempotence réutilisée pour une autre demande, paiement déjà actif, statut incompatible |
+| 429 Too Many Requests | trop d'essais de connexion, avec l'en-tête `Retry-After` |
 
 ## Améliorations possibles
 

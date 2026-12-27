@@ -1,0 +1,292 @@
+openapi: 3.0.3
+info:
+  title: auth-service
+  version: 1.0.0
+  description: Inscription, connexion et jetons JWT (RS256).
+servers:
+- url: http://localhost:8085
+- url: https://localhost:8445
+paths:
+  /api/auth/register:
+    post:
+      tags:
+      - Authentification
+      summary: Inscrire un client
+      operationId: inscrire
+      description: Le rôle est toujours CLIENT.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Identifiants'
+      responses:
+        '201':
+          description: Client créé
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Utilisateur'
+        '400':
+          description: Demande invalide
+        '409':
+          description: Email déjà utilisé
+  /api/auth/login:
+    post:
+      tags:
+      - Authentification
+      summary: Se connecter
+      operationId: connecter
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Identifiants'
+      responses:
+        '200':
+          description: Jetons
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Jetons'
+        '400':
+          description: Demande invalide
+        '401':
+          description: Email ou mot de passe incorrect
+        '429':
+          description: Trop d’essais
+          headers:
+            Retry-After:
+              description: secondes à attendre
+              schema:
+                type: integer
+  /api/auth/refresh:
+    post:
+      tags:
+      - Authentification
+      summary: Renouveler les jetons
+      operationId: rafraichir
+      description: Un refreshToken ne sert qu’une fois. Le présenter à nouveau ferme la session.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RefreshToken'
+      responses:
+        '200':
+          description: Nouveaux jetons
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Jetons'
+        '400':
+          description: Demande invalide
+        '401':
+          description: Session expirée ou invalide
+  /api/auth/logout:
+    post:
+      tags:
+      - Authentification
+      summary: Se déconnecter
+      operationId: deconnecter
+      description: L’accessToken déjà émis reste valable jusqu’à son expiration (15 minutes au plus).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RefreshToken'
+      responses:
+        '204':
+          description: Session fermée
+        '400':
+          description: Demande invalide
+  /api/auth/me:
+    get:
+      tags:
+      - Authentification
+      summary: Lire l’utilisateur connecté
+      operationId: moi
+      security:
+      - bearer: []
+      responses:
+        '200':
+          description: Utilisateur
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Utilisateur'
+        '401':
+          description: Jeton absent, expiré ou invalide
+        '403':
+          description: Jeton de service
+  /api/auth/service-token:
+    post:
+      tags:
+      - Authentification
+      summary: Obtenir un jeton SERVICE
+      operationId: jetonService
+      description: Réservé aux microservices de TripFlow.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DemandeJetonService'
+      responses:
+        '200':
+          description: Jeton, sans refreshToken
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Jetons'
+        '400':
+          description: Demande invalide
+        '401':
+          description: Service ou secret incorrect
+  /api/auth/jwks:
+    get:
+      tags:
+      - Authentification
+      summary: Clé publique de vérification des jetons (JWKS)
+      operationId: cles
+      responses:
+        '200':
+          description: Succès
+          content:
+            application/json:
+              schema:
+                type: object
+  /api/auth/forgot-password:
+    post:
+      tags:
+      - Authentification
+      summary: Demander un code pour changer de mot de passe
+      operationId: oublier
+      description: Le code est envoyé par email. La réponse est la même si l’email est inconnu.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DemandeOubli'
+      responses:
+        '202':
+          description: Demande reçue
+        '400':
+          description: Demande invalide
+        '429':
+          description: Trop d’essais
+          headers:
+            Retry-After:
+              description: secondes à attendre
+              schema:
+                type: integer
+  /api/auth/reset-password:
+    post:
+      tags:
+      - Authentification
+      summary: Choisir un nouveau mot de passe
+      operationId: reinitialiser
+      description: Le code est valable 30 minutes et une seule fois. Toutes les sessions ouvertes sont
+        fermées.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DemandeReinitialisation'
+      responses:
+        '204':
+          description: Mot de passe changé
+        '400':
+          description: Code invalide ou expiré, ou mot de passe refusé
+components:
+  securitySchemes:
+    bearer:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: accessToken obtenu avec POST /api/auth/login (auth-service)
+  schemas:
+    Identifiants:
+      type: object
+      required:
+      - email
+      - motDePasse
+      properties:
+        email:
+          type: string
+          format: email
+        motDePasse:
+          type: string
+          minLength: 8
+          description: 72 octets au plus
+    RefreshToken:
+      type: object
+      required:
+      - refreshToken
+      properties:
+        refreshToken:
+          type: string
+    DemandeJetonService:
+      type: object
+      required:
+      - service
+      - secret
+      properties:
+        service:
+          type: string
+          example: tour-service
+        secret:
+          type: string
+    Jetons:
+      type: object
+      properties:
+        accessToken:
+          type: string
+        refreshToken:
+          type: string
+        tokenType:
+          type: string
+          example: Bearer
+        expiresIn:
+          type: integer
+          example: 900
+          description: durée de vie de l’accessToken, en secondes
+    Utilisateur:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        email:
+          type: string
+        role:
+          type: string
+          enum:
+          - CLIENT
+          - ADMIN
+    DemandeOubli:
+      type: object
+      required:
+      - email
+      properties:
+        email:
+          type: string
+          format: email
+    DemandeReinitialisation:
+      type: object
+      required:
+      - code
+      - motDePasse
+      properties:
+        code:
+          type: string
+          description: code reçu par email
+        motDePasse:
+          type: string
+          minLength: 8
+          description: 72 octets au plus

@@ -38,6 +38,10 @@ public class OrchestrateurTour {
         return repo.findAll();
     }
 
+    public List<ReservationTour> findByClient(UUID clientId) {
+        return repo.findByClient(clientId);
+    }
+
     public ReservationTour findById(UUID id) throws EntityNotFoundException {
         ReservationTour r = repo.findById(id);
         if (r == null) {
@@ -46,21 +50,23 @@ public class OrchestrateurTour {
         return r;
     }
 
-    /** Reservation deja creee avec cette cle, ou null. */
-    public ReservationTour dejaTraitee(String cle, UUID volId, UUID chambreId, UUID compteId,
+    /** Reservation deja creee avec cette cle par ce client, ou null. */
+    public ReservationTour dejaTraitee(String cle, UUID clientId, UUID volId, UUID chambreId, UUID compteId,
             BigDecimal montant) throws ConflitException {
         ReservationTour r = cle == null ? null : repo.findByCle(cle);
-        if (r != null && !(r.getVolId().equals(volId) && r.getChambreId().equals(chambreId)
+        if (r != null && !(clientId.equals(r.getClientId()) && r.getVolId().equals(volId) && r.getChambreId().equals(chambreId)
                 && r.getCompteId().equals(compteId) && r.getMontant().compareTo(montant) == 0)) {
             throw new ConflitException("cette Idempotency-Key a deja servi pour une autre demande");
         }
         return r;
     }
 
-    public ReservationTour reserver(String cle, UUID volId, UUID chambreId, UUID compteId, BigDecimal montant) {
+    public ReservationTour reserver(String cle, UUID clientId, UUID volId, UUID chambreId, UUID compteId,
+            BigDecimal montant) {
         ReservationTour r = new ReservationTour();
         r.setId(UUID.randomUUID());
         r.setCleIdempotence(cle);
+        r.setClientId(clientId);
         r.setVolId(volId);
         r.setChambreId(chambreId);
         r.setCompteId(compteId);

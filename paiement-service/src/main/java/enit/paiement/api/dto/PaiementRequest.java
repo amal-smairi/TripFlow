@@ -11,4 +11,6 @@ public class PaiementRequest {
     public BigDecimal montant;
     public MethodePaiement methodePaiement;
     public String description;
+    /** client pour qui le service paie : il doit etre proprietaire du compte */
+    public UUID clientId;
 }

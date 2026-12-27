@@ -12,13 +12,21 @@ import java.util.UUID;
 
 import javax.ws.rs.core.MediaType;
 
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import io.quarkus.test.common.QuarkusTestResource;
 import io.quarkus.test.junit.QuarkusTest;
 import io.restassured.response.Response;
 
 @QuarkusTest
+@QuarkusTestResource(AuthSimulee.class)
 public class ChambreResourceV2Test {
+
+    @BeforeEach
+    void connecter() {
+        AuthSimulee.utiliser(AuthSimulee.jeton("test", "ADMIN", "SERVICE"));
+    }
 
     private static final String URL = "/api/v2/chambres";
 

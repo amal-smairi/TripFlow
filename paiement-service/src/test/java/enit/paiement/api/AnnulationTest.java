@@ -4,12 +4,20 @@ import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.equalTo;
 
 import java.util.UUID;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import io.quarkus.test.common.QuarkusTestResource;
 import io.quarkus.test.junit.QuarkusTest;
 import io.restassured.http.ContentType;
 
 @QuarkusTest
+@QuarkusTestResource(AuthSimulee.class)
 public class AnnulationTest {
+
+    @BeforeEach
+    void connecter() {
+        AuthSimulee.utiliser(AuthSimulee.jeton("test", "ADMIN", "SERVICE"));
+    }
 
     private String compte() {
         return given().contentType(ContentType.JSON)

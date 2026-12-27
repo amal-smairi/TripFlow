@@ -1,8 +1,13 @@
 package enit.tour.client;
 
+import java.nio.file.Paths;
+import java.time.Duration;
+import java.util.Optional;
+
 import javax.annotation.PostConstruct;
 import javax.enterprise.context.ApplicationScoped;
 import javax.json.Json;
+import javax.json.JsonObjectBuilder;
 
 import org.eclipse.microprofile.config.inject.ConfigProperty;
 
@@ -32,13 +37,24 @@ public class ServicesDistants {
     int seuil;
     @ConfigProperty(name = "resilience.disjoncteur.ouverture-ms")
     long ouvertureMs;
+    @ConfigProperty(name = "auth.url")
+    String urlAuth;
+    @ConfigProperty(name = "auth.service.nom")
+    String nomService;
+    @ConfigProperty(name = "auth.service.secret")
+    Optional<String> secret;
+    @ConfigProperty(name = "auth.service.fichier-secret")
+    String fichierSecret;
 
     ClientResilient vol;
     ClientResilient hotel;
     ClientResilient paiement;
+    private JetonService jetons;
 
     @PostConstruct
     void init() {
+        jetons = new JetonService(urlAuth, nomService, secret, Paths.get(fichierSecret),
+                Duration.ofMillis(timeoutMs));
         vol = client("vol", urlVol);
         hotel = client("hotel", urlHotel);
         paiement = client("paiement", urlPaiement);
@@ -46,7 +62,7 @@ public class ServicesDistants {
 
     private ClientResilient client(String nom, String url) {
         return new ClientResilient(nom, url, timeoutMs, tentatives, attenteMs,
-                new Disjoncteur(seuil, ouvertureMs));
+                new Disjoncteur(seuil, ouvertureMs), jetons);
     }
 
     public void executer(Etape etape, ReservationTour r)
@@ -79,14 +95,15 @@ public class ServicesDistants {
 
     private void payer(ReservationTour r)
             throws RefusMetierException, ServiceIndisponibleException, ResultatIncertainException {
-        String corps = Json.createObjectBuilder()
+        JsonObjectBuilder corps = Json.createObjectBuilder()
                 .add("compteId", r.getCompteId().toString())
                 .add("reservationId", r.getId().toString())
                 .add("montant", r.getMontant())
                 .add("methodePaiement", "SOLDE_COMPTE")
                 .add("description", "reservation de tour " + r.getId())
-                .build().toString();
-        ReponsePaiement p = lire(paiement.postIdempotent("", corps, "paiement-" + r.getId()), "id");
+                // paiement-service verifie que le compte appartient bien a ce client
+                .add("clientId", r.getClientId().toString());
+        ReponsePaiement p = lire(paiement.postIdempotent("", corps.build().toString(), "paiement-" + r.getId()), "id");
         r.setPaiementId(p.paiementId);
         // un solde insuffisant donne 201 avec le statut REFUSE : le code HTTP ne suffit pas
         if (!"REUSSI".equals(p.statut)) {

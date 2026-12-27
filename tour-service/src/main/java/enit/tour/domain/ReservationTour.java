@@ -21,6 +21,8 @@ public class ReservationTour {
     @Column(unique = true)
     private String cleIdempotence;
 
+    /** id (auth-service) du client ; null pour une reservation anterieure a l'authentification */
+    private UUID clientId;
     private UUID volId;
     private UUID chambreId;
     private UUID compteId;
@@ -90,6 +92,14 @@ public class ReservationTour {
 
     public void setCleIdempotence(String cleIdempotence) {
         this.cleIdempotence = cleIdempotence;
+    }
+
+    public UUID getClientId() {
+        return clientId;
+    }
+
+    public void setClientId(UUID clientId) {
+        this.clientId = clientId;
     }
 
     public UUID getVolId() {

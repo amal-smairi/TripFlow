@@ -4,6 +4,8 @@ import java.net.URI;
 import java.util.List;
 import java.util.UUID;
 
+import javax.annotation.security.PermitAll;
+import javax.annotation.security.RolesAllowed;
 import javax.inject.Inject;
 import javax.ws.rs.Consumes;
 import javax.ws.rs.DELETE;
@@ -15,6 +17,8 @@ import javax.ws.rs.PathParam;
 import javax.ws.rs.Produces;
 import javax.ws.rs.core.MediaType;
 import javax.ws.rs.core.Response;
+
+import org.eclipse.microprofile.openapi.annotations.security.SecurityRequirement;
 
 import enit.vol.domain.Vol;
 import enit.vol.exceptions.EntityAlreadyExistsException;
@@ -36,17 +40,21 @@ import enit.vol.service.VolService;
 @Path("/api/v2/vols")
 @Produces(MediaType.APPLICATION_JSON)
 @Consumes(MediaType.APPLICATION_JSON)
+@RolesAllowed("ADMIN") // sauf la lecture (publique) et reserver/liberer (saga)
+@SecurityRequirement(name = "SecurityScheme")
 public class VolResourceV2 {
 
     @Inject
     VolService service;
 
     @GET
+    @PermitAll
     public List<Vol> findAll() {
         return service.findAll();
     }
 
     @GET
+    @PermitAll
     @Path("/{id}")
     public Response findById(@PathParam("id") UUID id) {
         try {
@@ -89,6 +97,7 @@ public class VolResourceV2 {
 
     @POST
     @Path("/{id}/reserver")
+    @RolesAllowed("SERVICE")
     public Response reserver(@PathParam("id") UUID id) {
         try {
             return Response.ok(service.reserver(id)).build();
@@ -101,6 +110,7 @@ public class VolResourceV2 {
 
     @POST
     @Path("/{id}/liberer")
+    @RolesAllowed("SERVICE")
     public Response liberer(@PathParam("id") UUID id) {
         try {
             return Response.ok(service.liberer(id)).build();

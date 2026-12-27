@@ -25,6 +25,12 @@ public class ReservationTourRepository {
     }
 
     @Transactional
+    public List<ReservationTour> findByClient(UUID clientId) {
+        return em.createQuery("from ReservationTour where clientId = :c order by creeLe desc", ReservationTour.class)
+                .setParameter("c", clientId).getResultList();
+    }
+
+    @Transactional
     public ReservationTour findById(UUID id) {
         return em.find(ReservationTour.class, id);
     }

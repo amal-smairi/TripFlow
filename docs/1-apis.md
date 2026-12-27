@@ -2,6 +2,30 @@
 
 Les APIs échangent du JSON. Les identifiants sont des UUID générés par le serveur. Les erreurs 4xx des trois services de base sont renvoyées en texte simple.
 
+## Accès
+
+Sauf mention contraire, chaque appel porte l'en-tête `Authorization: Bearer <accessToken>`. Un jeton absent ou invalide donne 401, un droit insuffisant 403 ; ces deux codes ne sont pas répétés dans les tableaux. Voir [Authentification](4-authentification.md).
+
+| Service | Public | CLIENT | ADMIN | SERVICE (saga) |
+|---|---|---|---|---|
+| vol, hôtel | lecture | | créer, modifier, supprimer | `reserver`, `liberer` |
+| paiement | | lire ses comptes, leurs paiements et transactions | tout lire, gérer les comptes, `crediter`, virements, remboursements | `debiter`, payer, annuler un paiement |
+| tour | | réserver, lire et annuler ses réservations | tout lire et annuler | |
+
+## auth-service (port 8085)
+
+| Méthode | URL | Rôle | Codes |
+|---|---|---|---|
+| POST | `/api/auth/register` | s'inscrire comme client (public) | 201, 400, 409 |
+| POST | `/api/auth/login` | se connecter (public) | 200, 400, 401, 429 |
+| POST | `/api/auth/refresh` | renouveler les jetons (public) | 200, 400, 401 |
+| POST | `/api/auth/logout` | fermer la session (public) | 204, 400 |
+| POST | `/api/auth/forgot-password` | demander un code par email (public) | 202, 400, 429 |
+| POST | `/api/auth/reset-password` | changer de mot de passe avec ce code (public) | 204, 400 |
+| GET | `/api/auth/me` | lire l'utilisateur connecté | 200 |
+| POST | `/api/auth/service-token` | jeton d'un microservice, contre son secret | 200, 400, 401 |
+| GET | `/api/auth/jwks` | clé publique de vérification (public) | 200 |
+
 ## paiement-service (port 8081)
 
 | Méthode | URL | Rôle | Codes |
@@ -30,6 +54,8 @@ Les APIs échangent du JSON. Les identifiants sont des UUID générés par le se
 | GET | `/api/remboursements/{id}` | lire un remboursement | 200, 404 |
 | GET | `/api/transactions` | historique (filtres `compteId`, `paiementId`) | 200 |
 | GET | `/api/transactions/{id}` | lire une transaction | 200, 404 |
+
+Un compte a un propriétaire (`proprietaireId`). La saga indique pour quel client elle paie (`clientId`) : si le compte n'est pas à lui, la réponse est 403.
 
 `Idempotency-Key` est obligatoire pour créer un paiement ou un remboursement, et facultative pour `debiter` et `crediter`. Un paiement par solde insuffisant est créé (201) avec le statut `REFUSE`.
 
@@ -75,5 +101,6 @@ Exemple de demande, avec un en-tête `Idempotency-Key` facultatif :
 - [hotel-service](openapi/hotel-service.yaml)
 - [vol-service](openapi/vol-service.yaml)
 - [tour-service](openapi/tour-service.yaml)
+- [auth-service](openapi/auth-service.yaml)
 
 [Retour au README](../README.md)

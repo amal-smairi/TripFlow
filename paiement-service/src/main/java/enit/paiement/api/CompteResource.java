@@ -4,6 +4,7 @@ import java.math.BigDecimal;
 import java.util.List;
 import java.util.UUID;
 
+import javax.annotation.security.RolesAllowed;
 import javax.inject.Inject;
 import javax.ws.rs.Consumes;
 import javax.ws.rs.DELETE;
@@ -17,6 +18,7 @@ import javax.ws.rs.QueryParam;
 import javax.ws.rs.core.MediaType;
 
 import org.eclipse.microprofile.openapi.annotations.Operation;
+import org.eclipse.microprofile.openapi.annotations.security.SecurityRequirement;
 import org.eclipse.microprofile.openapi.annotations.tags.Tag;
 
 import enit.paiement.api.dto.SoldeResponse;
@@ -28,26 +30,34 @@ import javax.ws.rs.HeaderParam;
 @Produces(MediaType.APPLICATION_JSON)
 @Consumes(MediaType.APPLICATION_JSON)
 @Tag(name = "Comptes", description = "Comptes, solde, debit et credit")
+@RolesAllowed("ADMIN") // sauf consultation par le proprietaire et debit par la saga
+@SecurityRequirement(name = "SecurityScheme")
 public class CompteResource {
 
     @Inject
     CompteService service;
+    @Inject
+    Acces acces;
 
     @GET
+    @RolesAllowed({ "CLIENT", "ADMIN" })
     public List<Compte> findall() {
-        return service.findAll();
+        return acces.estAdmin() ? service.findAll() : service.findByProprietaire(acces.clientId());
     }
 
     @GET
     @Path("/{id}")
-    public Compte findById(@PathParam("id") UUID id) throws EntityNotFoundException {
-        return service.findById(id);
+    @RolesAllowed({ "CLIENT", "ADMIN" })
+    public Compte findById(@PathParam("id") UUID id) throws EntityNotFoundException, AccesRefuseException {
+        return autorise(service.findById(id));
     }
 
     @GET
     @Path("/numero/{numero}")
-    public Compte findByNumero(@PathParam("numero") String numero) throws EntityNotFoundException {
-        return service.findByNumero(numero);
+    @RolesAllowed({ "CLIENT", "ADMIN" })
+    public Compte findByNumero(@PathParam("numero") String numero)
+            throws EntityNotFoundException, AccesRefuseException {
+        return autorise(service.findByNumero(numero));
     }
 
     @POST
@@ -78,25 +88,30 @@ public class CompteResource {
 
     @POST
     @Path("/{id}/debiter")
+    @RolesAllowed("SERVICE")
     @Operation(summary = "Debiter le compte", description = "En-tete Idempotency-Key facultatif : "
             + "renvoyer la meme cle n'execute pas l'operation une 2e fois.")
     public Compte debiter(@PathParam("id") UUID id, @QueryParam("montant") BigDecimal montant,
-            @HeaderParam("Idempotency-Key") String cle)
-            throws EntityNotFoundException, InvalidOperationException, ConflitException {
-        return service.debiter(id, montant, cle);
+            @QueryParam("clientId") UUID clientId, @HeaderParam("Idempotency-Key") String cle)
+            throws EntityNotFoundException, InvalidOperationException, ConflitException, AccesRefuseException {
+        return service.debiter(id, montant, cle, clientId);
     }
 
     @GET
     @Path("/{id}/solde")
+    @RolesAllowed({ "CLIENT", "ADMIN" })
     @Operation(summary = "Verifier le solde disponible pour un montant")
     public SoldeResponse solde(@PathParam("id") UUID id, @QueryParam("montant") BigDecimal montant)
-            throws EntityNotFoundException {
+            throws EntityNotFoundException, AccesRefuseException {
         SoldeResponse r = new SoldeResponse();
-        r.solde = service.findById(id).getSolde();
+        r.solde = autorise(service.findById(id)).getSolde();
         r.montant = montant;
         r.suffisant = montant != null && montant.signum() > 0 && r.solde.compareTo(montant) >= 0;
         return r;
     }
 
-
+    private Compte autorise(Compte c) throws AccesRefuseException {
+        acces.verifier(c);
+        return c;
+    }
 }

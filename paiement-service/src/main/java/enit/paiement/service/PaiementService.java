@@ -37,8 +37,8 @@ public class PaiementService {
 
     @Transactional(rollbackOn = Exception.class)
     public Resultat<Paiement> payer(UUID compteId, UUID reservationId, BigDecimal montant,
-            MethodePaiement methode, String description, String cle)
-            throws EntityNotFoundException, InvalidOperationException, ConflitException {
+            MethodePaiement methode, String description, String cle, UUID clientId)
+            throws EntityNotFoundException, InvalidOperationException, ConflitException, AccesRefuseException {
         idempotence.obligatoire(cle);
         if (compteId == null || reservationId == null || methode == null) {
             throw new InvalidOperationException("compteId, reservationId et methodePaiement sont obligatoires");
@@ -50,6 +50,7 @@ public class PaiementService {
         if (compte == null) {
             throw new EntityNotFoundException("compte introuvable");
         }
+        compteService.verifierProprietaire(compte, clientId);
         String empreinte = "payer|" + compteId + "|" + reservationId + "|"
                 + montant.stripTrailingZeros().toPlainString() + "|" + methode;
         RequeteIdempotente deja = idempotence.dejaExecutee(cle, empreinte);

@@ -64,8 +64,9 @@ sequenceDiagram
 
 | Réponse du service | Ce que l'on sait | Réaction | Code renvoyé |
 |---|---|---|---|
-| 4xx | opération refusée | compenser les étapes faites | 409 |
+| 4xx, sauf 401 | opération refusée | compenser les étapes faites | 409 |
 | Connexion impossible | rien n'a été exécuté | réessayer, puis compenser | 503 |
+| 401 | jeton de service refusé, rien n'a été exécuté | renouveler le jeton et rejouer une fois, puis compenser | 503 |
 | Timeout ou 5xx | résultat inconnu | compenser les étapes sûres, signaler l'autre | 504 |
 
 ## Garanties, convergence et cohérence

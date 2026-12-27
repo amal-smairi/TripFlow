@@ -20,6 +20,11 @@ public class ReservationRepository {
         return em.createQuery("from Reservation r order by r.creeLe", Reservation.class).getResultList();
     }
 
+    public List<Reservation> findByClient(UUID clientId) {
+        return em.createQuery("from Reservation r where r.clientId = :c order by r.creeLe", Reservation.class)
+                .setParameter("c", clientId).getResultList();
+    }
+
     public Reservation findById(UUID id) {
         return em.find(Reservation.class, id);
     }

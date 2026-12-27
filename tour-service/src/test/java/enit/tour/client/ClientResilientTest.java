@@ -5,6 +5,8 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import java.net.InetSocketAddress;
 import java.net.ServerSocket;
+import java.time.Duration;
+import java.util.Optional;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicInteger;
 
@@ -35,6 +37,8 @@ public class ClientResilientTest {
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
             }
+            // ce petit serveur ferme la connexion apres chaque reponse : l'annoncer evite sa reutilisation
+            ex.getResponseHeaders().add("Connection", "close");
             ex.sendResponseHeaders(code, -1);
             ex.close();
         });
@@ -44,7 +48,19 @@ public class ClientResilientTest {
 
     private ClientResilient client(int port, int seuil, long ouvertureMs) {
         return new ClientResilient("test", "http://localhost:" + port, 300, 3, 10,
-                new Disjoncteur(seuil, ouvertureMs));
+                new Disjoncteur(seuil, ouvertureMs), new JetonFixe());
+    }
+
+    /** Le jeton n'est pas le sujet de ces tests : voir JetonServiceTest. */
+    static class JetonFixe extends JetonService {
+        JetonFixe() {
+            super("", "", Optional.empty(), null, Duration.ofSeconds(1));
+        }
+
+        @Override
+        public String obtenir() {
+            return "jeton";
+        }
     }
 
     @Test
@@ -78,6 +94,8 @@ public class ClientResilientTest {
         HttpServer s = HttpServer.create(new InetSocketAddress("localhost", port), 0);
         s.createContext("/", ex -> {
             recus.incrementAndGet();
+            // ce petit serveur ferme la connexion apres chaque reponse : l'annoncer evite sa reutilisation
+            ex.getResponseHeaders().add("Connection", "close");
             ex.sendResponseHeaders(200, -1);
             ex.close();
         });

@@ -2,6 +2,7 @@ package enit.paiement.service;
 
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.Objects;
 import java.util.UUID;
 
 import javax.enterprise.context.ApplicationScoped;
@@ -29,6 +30,10 @@ public class CompteService {
 
     public List<Compte> findAll() {
         return repo.findAll();
+    }
+
+    public List<Compte> findByProprietaire(UUID proprietaireId) {
+        return repo.findByProprietaire(proprietaireId);
     }
 
     public Compte findById(UUID id) throws EntityNotFoundException {
@@ -81,6 +86,10 @@ public class CompteService {
                     ecart.abs(), "ajustement du solde par modification du compte");
         }
         c.setNumero(x.getNumero());
+        // absent de la demande : on garde le proprietaire actuel
+        if (x.getProprietaireId() != null) {
+            c.setProprietaireId(x.getProprietaireId());
+        }
         c.setSolde(x.getSolde());
         return c;
     }
@@ -110,10 +119,11 @@ public class CompteService {
 
     /** Un refus pour solde insuffisant est trace : d'ou dontRollbackOn. */
     @Transactional(rollbackOn = Exception.class, dontRollbackOn = SoldeInsuffisantException.class)
-    public Compte debiter(UUID id, BigDecimal montant, String cle)
-            throws EntityNotFoundException, InvalidOperationException, ConflitException {
+    public Compte debiter(UUID id, BigDecimal montant, String cle, UUID clientId)
+            throws EntityNotFoundException, InvalidOperationException, ConflitException, AccesRefuseException {
         Regles.montant(montant);
         Compte c = exiger(repo.verrouiller(id));
+        verifierProprietaire(c, clientId);
         String empreinte = empreinte("debiter", id, montant);
         if (idempotence.dejaExecutee(cle, empreinte) != null) {
             return c;
@@ -127,6 +137,13 @@ public class CompteService {
         Transaction t = tracer(null, id, TypeTransaction.DEBIT, montant, "debit du compte");
         idempotence.memoriser(cle, empreinte, t.getId());
         return c;
+    }
+
+    /** Un compte sans proprietaire ne peut donc pas payer pour un client. */
+    public void verifierProprietaire(Compte c, UUID clientId) throws AccesRefuseException {
+        if (!Objects.equals(c.getProprietaireId(), clientId)) {
+            throw new AccesRefuseException("ce compte n'appartient pas au client");
+        }
     }
 
     public boolean soldeSuffisant(Compte c, BigDecimal montant) {
