@@ -8,9 +8,11 @@ import java.util.stream.Collectors;
 import javax.annotation.security.RolesAllowed;
 import javax.inject.Inject;
 import javax.ws.rs.Consumes;
+
 import javax.ws.rs.GET;
 import javax.ws.rs.HeaderParam;
 import javax.ws.rs.POST;
+
 import javax.ws.rs.Path;
 import javax.ws.rs.PathParam;
 import javax.ws.rs.Produces;
@@ -26,6 +28,7 @@ import enit.paiement.api.dto.*;
 import enit.paiement.domain.Paiement;
 import enit.paiement.domain.Remboursement;
 import enit.paiement.exceptions.*;
+
 import enit.paiement.service.AnnulationService;
 import enit.paiement.service.PaiementService;
 import enit.paiement.service.RemboursementService;
@@ -109,6 +112,7 @@ public class PaiementResource {
     }
 
     @POST
+
     @Path("/reservation/{reservationId}/annulation")
     @RolesAllowed("SERVICE")
     @Consumes(MediaType.WILDCARD)
@@ -121,6 +125,7 @@ public class PaiementResource {
     }
 
     @POST
+
     @Path("/{id}/confirmer")
     @Consumes(MediaType.WILDCARD)
     @Operation(summary = "Confirmer un virement EN_ATTENTE")
